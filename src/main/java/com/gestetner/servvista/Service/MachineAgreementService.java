@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -184,7 +185,7 @@ public class MachineAgreementService {
         agreement.setAgreementType(request.agreementType());
         agreement.setAgreementStartDate(request.agreementStartDate());
         agreement.setAgreementEndDate(request.agreementEndDate());
-        agreement.setAgreementPeriodYears(request.agreementPeriodYears());
+        agreement.setAgreementPeriodYears(request.agreementPeriodYears().setScale(1, RoundingMode.HALF_UP));
         agreement.setVisitsPerYear(request.visitsPerYear());
         agreement.setAnnualPayment(request.annualPayment());
         agreement.setFullPayment(request.fullPayment());

@@ -17,7 +17,7 @@ public record MachineAgreementResponse(
         AgreementType agreementType,
         LocalDate agreementStartDate,
         LocalDate agreementEndDate,
-        Integer agreementPeriodYears,
+        BigDecimal agreementPeriodYears,
         Integer visitsPerYear,
         BigDecimal annualPayment,
         BigDecimal fullPayment,

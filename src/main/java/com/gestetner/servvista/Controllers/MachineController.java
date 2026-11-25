@@ -12,6 +12,9 @@ import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationRequest;
 import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationResponse;
 import com.gestetner.servvista.Service.MachineService;
 import com.gestetner.servvista.Service.MachinePortalAuthService;
+import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
+import com.gestetner.servvista.Models.Enums.Organization.Company;
+import com.gestetner.servvista.Models.Enums.Organization.Division;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -69,10 +72,14 @@ public class MachineController {
     public ResponseEntity<Page<MachineResponse>> getPage(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String query) {
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) Company company,
+            @RequestParam(required = false) Division division,
+            @RequestParam(required = false) MachineStatus status,
+            @RequestParam(required = false) Long modelId) {
         int safeSize = Math.min(Math.max(size, 1), 100);
         return ResponseEntity.ok(machineService.getPage(
-                query,
+                query, company, division, status, modelId,
                 PageRequest.of(Math.max(page, 0), safeSize,
                         Sort.by(Sort.Order.asc("machineId")))));
     }

@@ -17,7 +17,7 @@ public record MachineAgreementRequest(
         @NotNull AgreementType agreementType,
         @NotNull LocalDate agreementStartDate,
         @NotNull LocalDate agreementEndDate,
-        @NotNull @Positive Integer agreementPeriodYears,
+        @NotNull @Positive BigDecimal agreementPeriodYears,
         @NotNull @Positive Integer visitsPerYear,
         @PositiveOrZero BigDecimal annualPayment,
         @PositiveOrZero BigDecimal fullPayment,

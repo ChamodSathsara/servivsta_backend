@@ -93,7 +93,7 @@ public record NewSaleRequest(
             @NotNull AgreementType agreementType,
             @NotNull LocalDate startDate,
             @NotNull LocalDate endDate,
-            @NotNull @Positive Integer periodYears,
+            @NotNull @Positive BigDecimal periodYears,
             @NotNull @Positive Integer visitsPerYear,
             @PositiveOrZero BigDecimal annualPayment,
             @PositiveOrZero BigDecimal fullPayment,

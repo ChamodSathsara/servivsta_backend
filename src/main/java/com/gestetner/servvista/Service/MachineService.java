@@ -14,6 +14,8 @@ import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
 import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
 import com.gestetner.servvista.Models.Enums.Machines.TechnicianAssignmentRole;
+import com.gestetner.servvista.Models.Enums.Organization.Company;
+import com.gestetner.servvista.Models.Enums.Organization.Division;
 import com.gestetner.servvista.Models.entity.customers.CustomerSite;
 import com.gestetner.servvista.Models.entity.customers.SiteContact;
 import com.gestetner.servvista.Models.entity.machines.Machine;
@@ -342,9 +344,10 @@ public class MachineService {
     }
 
     @Transactional(readOnly = true)
-    public Page<MachineResponse> getPage(String query, Pageable pageable) {
+    public Page<MachineResponse> getPage(String query, Company company, Division division,
+                                         MachineStatus status, Long modelId, Pageable pageable) {
         String normalizedQuery = query == null || query.isBlank() ? null : query.trim();
-        return machineRepository.findPageWithDetails(normalizedQuery, pageable)
+        return machineRepository.findPageWithDetails(normalizedQuery, company, division, status, modelId, pageable)
                 .map(this::response);
     }
 

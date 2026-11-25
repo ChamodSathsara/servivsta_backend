@@ -25,7 +25,7 @@ public class MachineAgreement {
     @Enumerated(EnumType.STRING) @Column(name = "agreement_type", nullable = false, length = 10) private AgreementType agreementType;
     @Column(name = "agreement_start_date", nullable = false) private LocalDate agreementStartDate;
     @Column(name = "agreement_end_date", nullable = false) private LocalDate agreementEndDate;
-    @Column(name = "agreement_period_years", nullable = false) private Integer agreementPeriodYears;
+    @Column(name = "agreement_period_years", nullable = false, precision = 5, scale = 1) private BigDecimal agreementPeriodYears;
     @Column(name = "visits_per_year", nullable = false) private Integer visitsPerYear;
     @Column(name = "annual_payment", precision = 14, scale = 2) private BigDecimal annualPayment;
     @Column(name = "full_payment", precision = 14, scale = 2) private BigDecimal fullPayment;

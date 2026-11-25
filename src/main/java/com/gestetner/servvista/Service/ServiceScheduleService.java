@@ -29,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.math.RoundingMode;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -104,7 +106,8 @@ public class ServiceScheduleService {
         }
 
         List<ServiceSchedule> schedules = new ArrayList<>();
-        for (int year = 1; year <= agreement.getAgreementPeriodYears(); year++) {
+        int agreementYears = agreement.getAgreementPeriodYears().setScale(0, RoundingMode.CEILING).intValueExact();
+        for (int year = 1; year <= agreementYears; year++) {
             for (int visit = 1; visit <= agreement.getVisitsPerYear(); visit++) {
                 long monthsFromStart = ((long) (year - 1) * 12L)
                         + Math.round((12.0 * visit) / agreement.getVisitsPerYear());
@@ -148,7 +151,8 @@ public class ServiceScheduleService {
         LocalDate today = LocalDate.now();
         int autoCompleted = 0;
         List<ServiceSchedule> schedules = new ArrayList<>();
-        for (int year = 1; year <= agreement.getAgreementPeriodYears(); year++) {
+        int agreementYears = agreement.getAgreementPeriodYears().setScale(0, RoundingMode.CEILING).intValueExact();
+        for (int year = 1; year <= agreementYears; year++) {
             for (int visit = 1; visit <= agreement.getVisitsPerYear(); visit++) {
                 long monthsFromStart = ((long) (year - 1) * 12L)
                         + Math.round((12.0 * visit) / agreement.getVisitsPerYear());

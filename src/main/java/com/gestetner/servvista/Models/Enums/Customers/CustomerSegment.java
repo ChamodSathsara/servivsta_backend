@@ -13,6 +13,7 @@ public enum CustomerSegment {
     EDUCATION_PRIVATE,
     EMBASSIES,
     FINANCIAL_INSTITUTE,
+    FOREIGN,
     GOVERNMENT,
     GOVERNMENT_BANKS,
     HEALTH,

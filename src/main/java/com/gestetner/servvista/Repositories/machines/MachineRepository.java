@@ -46,13 +46,26 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
             where (:query is null
                    or lower(machine.machineReferenceNumber) like lower(concat('%', :query, '%'))
                    or lower(machine.serialNumber) like lower(concat('%', :query, '%')))
+              and (:company is null or machine.company = :company)
+              and (:division is null or machine.division = :division)
+              and (:status is null or machine.currentStatus = :status)
+              and (:modelId is null or machine.modelId = :modelId)
             """, countQuery = """
             select count(machine) from Machine machine
             where (:query is null
                    or lower(machine.machineReferenceNumber) like lower(concat('%', :query, '%'))
                    or lower(machine.serialNumber) like lower(concat('%', :query, '%')))
+              and (:company is null or machine.company = :company)
+              and (:division is null or machine.division = :division)
+              and (:status is null or machine.currentStatus = :status)
+              and (:modelId is null or machine.modelId = :modelId)
             """)
-    Page<Machine> findPageWithDetails(String query, Pageable pageable);
+    Page<Machine> findPageWithDetails(String query,
+                                      com.gestetner.servvista.Models.Enums.Organization.Company company,
+                                      com.gestetner.servvista.Models.Enums.Organization.Division division,
+                                      com.gestetner.servvista.Models.Enums.Machines.MachineStatus status,
+                                      Long modelId,
+                                      Pageable pageable);
 
     @Query("""
             select machine from Machine machine

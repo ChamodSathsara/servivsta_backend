@@ -25,7 +25,13 @@ public class InitialMachineImportController {
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public InitialMachineImportService.ImportResult importFile(
-            @RequestPart("file") MultipartFile file, @RequestParam Long performedBy) {
-        return service.importFile(file, performedBy);
+            @RequestPart("file") MultipartFile file, @RequestParam Long performedBy,
+            @RequestParam String importId) {
+        return service.importFile(file, performedBy, importId);
+    }
+
+    @GetMapping("/progress/{importId}")
+    public InitialMachineImportService.ImportProgress progress(@PathVariable String importId) {
+        return service.progress(importId);
     }
 }

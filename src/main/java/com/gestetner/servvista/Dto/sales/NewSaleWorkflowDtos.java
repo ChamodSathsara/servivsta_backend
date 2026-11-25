@@ -45,7 +45,7 @@ public final class NewSaleWorkflowDtos {
             @NotNull AgreementType agreementType,
             @NotNull LocalDate agreementStart,
             @NotNull LocalDate agreementEnd,
-            @NotNull @Positive Integer periodYears,
+            @NotNull @Positive BigDecimal periodYears,
             @NotNull @Positive Integer visitsPerYear,
             @PositiveOrZero BigDecimal annualPayment,
             @PositiveOrZero BigDecimal fullPayment,
