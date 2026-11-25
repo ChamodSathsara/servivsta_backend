@@ -192,6 +192,11 @@ public class ServiceScheduleService {
         return scheduleRepository.findAllWithDetails().stream().map(this::response).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ServiceScheduleResponse> getAllWithoutStatusRefresh() {
+        return scheduleRepository.findAllWithDetails().stream().map(this::response).toList();
+    }
+
     public Page<ServiceScheduleResponse> getPage(
             String search, ServiceScheduleStatus status, Pageable pageable) {
         markDueVisits();
