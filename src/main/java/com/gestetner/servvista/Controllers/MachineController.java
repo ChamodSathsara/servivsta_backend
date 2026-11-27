@@ -7,6 +7,7 @@ import com.gestetner.servvista.Dto.machines.CustomerSiteCreateRequest;
 import com.gestetner.servvista.Dto.machines.MachineCustomerTransferRequest;
 import com.gestetner.servvista.Dto.machines.MachineHistoryEventResponse;
 import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
+import com.gestetner.servvista.Dto.machines.MachineStatusChangeRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
 import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationRequest;
 import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationResponse;
@@ -141,6 +142,13 @@ public class MachineController {
     public MachineResponse changeTechnicians(@PathVariable Long machineId,
             @Valid @RequestBody MachineTechnicianChangeRequest request) {
         return machineService.changeTechnicians(machineId, request);
+    }
+
+    @PostMapping("/{machineId}/status")
+    @Operation(summary = "Change a machine status and record the change in history")
+    public MachineResponse changeStatus(@PathVariable Long machineId,
+            @Valid @RequestBody MachineStatusChangeRequest request) {
+        return machineService.changeStatus(machineId, request);
     }
 
     @PostMapping("/{machineId}/return-to-stock")

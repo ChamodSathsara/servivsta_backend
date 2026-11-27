@@ -11,6 +11,7 @@ import com.gestetner.servvista.Dto.machines.CustomerSiteCreateRequest;
 import com.gestetner.servvista.Dto.machines.MachineCustomerTransferRequest;
 import com.gestetner.servvista.Dto.machines.MachineHistoryEventResponse;
 import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
+import com.gestetner.servvista.Dto.machines.MachineStatusChangeRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
 import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
 import com.gestetner.servvista.Models.Enums.Machines.TechnicianAssignmentRole;
@@ -198,6 +199,22 @@ public class MachineService {
         machine.setUpdatedBy(request.performedBy());
         machine.setUpdatedAt(LocalDateTime.now());
         machineRepository.saveAndFlush(machine);
+        return response(findMachine(machineId));
+    }
+
+    public MachineResponse changeStatus(Long machineId, MachineStatusChangeRequest request) {
+        Machine machine = findMachine(machineId);
+        requireExists(userRepository.existsById(request.performedBy()), "User", request.performedBy());
+        MachineStatus previous = machine.getCurrentStatus();
+        if (previous == request.status()) {
+            throw new IllegalArgumentException("Machine is already in status " + request.status());
+        }
+        machine.setCurrentStatus(request.status());
+        machine.setUpdatedBy(request.performedBy());
+        machine.setUpdatedAt(LocalDateTime.now());
+        machineRepository.saveAndFlush(machine);
+        addStatusHistory(machineId, previous, request.status(), request.performedBy(),
+                request.reason(), LocalDateTime.now());
         return response(findMachine(machineId));
     }
 
