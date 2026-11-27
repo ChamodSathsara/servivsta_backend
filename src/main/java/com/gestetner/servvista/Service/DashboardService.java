@@ -1,43 +1,22 @@
 package com.gestetner.servvista.Service;
 
-import com.gestetner.servvista.Dto.breakdowns.BreakdownResponse;
 import com.gestetner.servvista.Dto.dashboard.DashboardSummaryResponse;
-import com.gestetner.servvista.Dto.identity.TechnicianUserResponse;
-import com.gestetner.servvista.Dto.services.ServiceScheduleResponse;
-import com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownAssignmentStatus;
 import com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownStatus;
-import com.gestetner.servvista.Models.Enums.Machines.WarrantyStatus;
 import com.gestetner.servvista.Models.Enums.Organization.Company;
 import com.gestetner.servvista.Models.Enums.Services.ServiceScheduleStatus;
-import com.gestetner.servvista.Models.entity.machines.MachineWarranty;
-import com.gestetner.servvista.Repositories.breakdowns.BreakdownTechnicianAssignmentRepository;
-import com.gestetner.servvista.Repositories.machines.MachineWarrantyRepository;
+import com.gestetner.servvista.Repositories.dashboard.DashboardQueryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.RoundingMode;
 import java.time.*;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 public class DashboardService {
-    private final BreakdownService breakdownService;
-    private final ServiceScheduleService scheduleService;
-    private final StaffUserService staffUserService;
-    private final BreakdownTechnicianAssignmentRepository assignmentRepository;
-    private final MachineWarrantyRepository warrantyRepository;
+    private final DashboardQueryRepository queries;
 
-    public DashboardService(BreakdownService breakdownService, ServiceScheduleService scheduleService,
-            StaffUserService staffUserService, BreakdownTechnicianAssignmentRepository assignmentRepository,
-            MachineWarrantyRepository warrantyRepository) {
-        this.breakdownService = breakdownService;
-        this.scheduleService = scheduleService;
-        this.staffUserService = staffUserService;
-        this.assignmentRepository = assignmentRepository;
-        this.warrantyRepository = warrantyRepository;
+    public DashboardService(DashboardQueryRepository queries) {
+        this.queries = queries;
     }
 
     @Transactional(readOnly = true)
@@ -45,66 +24,76 @@ public class DashboardService {
         LocalDate today = LocalDate.now();
         LocalDate yearStart = today.withDayOfYear(1);
         LocalDateTime yearStartTime = yearStart.atStartOfDay();
-        List<BreakdownResponse> allBreakdowns = breakdownService.getAll();
-        List<ServiceScheduleResponse> allVisits = scheduleService.getAllWithoutStatusRefresh();
-        List<BreakdownResponse> breakdowns = allBreakdowns.stream()
-                .filter(x -> x.createdAt() != null && !x.createdAt().isBefore(yearStartTime) && !x.createdAt().toLocalDate().isAfter(today)).toList();
-        List<ServiceScheduleResponse> visits = allVisits.stream()
-                .filter(x -> x.expectedVisitDate() != null && !x.expectedVisitDate().isBefore(yearStart) && !x.expectedVisitDate().isAfter(today)).toList();
+        LocalDateTime tomorrowStart = today.plusDays(1).atStartOfDay();
+
+        Map<String, Long> breakdownCounts = statusCounts(
+                queries.breakdownStatusCounts(yearStartTime, tomorrowStart));
+        Map<String, Long> visitCounts = statusCounts(
+                queries.serviceVisitStatusCounts(yearStart, today));
+
+        LocalDate dailyStart = today.minusDays(10);
+        Map<LocalDate, Map<String, Long>> dailyCounts = new HashMap<>();
+        mergeDaily(dailyCounts, queries.dailyBreakdownCounts(dailyStart.atStartOfDay(), tomorrowStart));
+        mergeDaily(dailyCounts, queries.dailyServiceVisitCounts(dailyStart, today));
 
         List<DashboardSummaryResponse.DailyJobSummary> daily = new ArrayList<>();
         for (int offset = 10; offset >= 0; offset--) {
             LocalDate date = today.minusDays(offset);
-            List<BreakdownResponse> dayBreakdowns = breakdowns.stream().filter(x -> x.createdAt().toLocalDate().equals(date)).toList();
-            List<ServiceScheduleResponse> dayVisits = visits.stream().filter(x -> x.expectedVisitDate().equals(date)).toList();
-            long completed = dayBreakdowns.stream().filter(x -> x.status() == BreakdownStatus.COMPLETED).count()
-                    + dayVisits.stream().filter(x -> x.status() == ServiceScheduleStatus.COMPLETED).count();
-            long started = dayBreakdowns.stream().filter(x -> x.status() == BreakdownStatus.STARTED).count()
-                    + dayVisits.stream().filter(x -> x.status() == ServiceScheduleStatus.STARTED).count();
-            long cancelled = dayBreakdowns.stream().filter(x -> x.status() == BreakdownStatus.CANCELLED).count()
-                    + dayVisits.stream().filter(x -> x.status() == ServiceScheduleStatus.CANCELLED).count();
-            long total = dayBreakdowns.size() + dayVisits.size();
+            Map<String, Long> counts = dailyCounts.getOrDefault(date, Map.of());
+            long completed = counts.getOrDefault("COMPLETED", 0L);
+            long started = counts.getOrDefault("STARTED", 0L);
+            long cancelled = counts.getOrDefault("CANCELLED", 0L);
+            long total = counts.values().stream().mapToLong(Long::longValue).sum();
             daily.add(new DashboardSummaryResponse.DailyJobSummary(date, total - completed - started - cancelled, completed, started, cancelled, total));
         }
 
-        Map<Long, TechnicianUserResponse> technicians = staffUserService.getTechnicians().stream()
-                .collect(Collectors.toMap(TechnicianUserResponse::technicianId, Function.identity()));
-        Map<Long, BreakdownResponse> breakdownById = breakdowns.stream()
-                .collect(Collectors.toMap(BreakdownResponse::breakdownId, Function.identity()));
-        Map<Long, long[]> scores = new HashMap<>();
-        assignmentRepository.findAll().stream()
-                .filter(x -> x.getAssignmentStatus() == BreakdownAssignmentStatus.CURRENT)
-                .filter(x -> breakdownById.containsKey(x.getBreakdownId()))
-                .forEach(x -> {
-                    BreakdownResponse b = breakdownById.get(x.getBreakdownId());
-                    long[] score = scores.computeIfAbsent(x.getTechnicianId(), key -> new long[2]); score[0]++; if (b.status() == BreakdownStatus.COMPLETED) score[1]++;
-                });
-        visits.forEach(v -> { if (v.assignedTechnicianId() != null) { long[] score = scores.computeIfAbsent(v.assignedTechnicianId(), key -> new long[2]); score[0]++; if (v.status() == ServiceScheduleStatus.COMPLETED) score[1]++; }});
-        List<DashboardSummaryResponse.TechnicianPerformance> top = scores.entrySet().stream().map(entry -> {
-            TechnicianUserResponse t = technicians.get(entry.getKey()); long total = entry.getValue()[0], completed = entry.getValue()[1];
-            return new DashboardSummaryResponse.TechnicianPerformance(entry.getKey(), t == null ? "—" : t.techCode(), t == null ? "Unknown" : t.user().userName(), total, completed, total == 0 ? 0 : Math.round(completed * 1000.0 / total) / 10.0);
-        }).sorted(Comparator.comparingDouble(DashboardSummaryResponse.TechnicianPerformance::percentage).reversed().thenComparing(DashboardSummaryResponse.TechnicianPerformance::completedJobs, Comparator.reverseOrder())).limit(5).toList();
+        List<DashboardSummaryResponse.TechnicianPerformance> top = queries
+                .topTechnicians(yearStartTime, tomorrowStart, yearStart, today).stream()
+                .map(x -> new DashboardSummaryResponse.TechnicianPerformance(
+                        x.getTechnicianId(), x.getTechCode(), x.getTechnicianName(),
+                        x.getTotalJobs(), x.getCompletedJobs(), percentage(x.getCompletedJobs(), x.getTotalJobs())))
+                .toList();
 
-        List<DashboardSummaryResponse.OverdueBreakdown> overdueBreakdowns = allBreakdowns.stream()
-                .filter(x -> x.expectedCompletionAt() != null && x.expectedCompletionAt().isBefore(LocalDateTime.now()))
-                .filter(x -> x.status() != BreakdownStatus.COMPLETED && x.status() != BreakdownStatus.CANCELLED)
-                .sorted(Comparator.comparing(BreakdownResponse::expectedCompletionAt)).limit(5)
-                .map(x -> new DashboardSummaryResponse.OverdueBreakdown(x.breakdownId(), x.breakdownNumber(), x.machineReferenceNumber(), x.siteName(), x.expectedCompletionAt(), ChronoUnit.DAYS.between(x.expectedCompletionAt().toLocalDate(), today))).toList();
-        List<DashboardSummaryResponse.OverdueServiceVisit> overdueVisits = allVisits.stream()
-                .filter(x -> x.expectedVisitDate() != null && x.expectedVisitDate().isBefore(today))
-                .filter(x -> x.status() != ServiceScheduleStatus.COMPLETED && x.status() != ServiceScheduleStatus.CANCELLED)
-                .sorted(Comparator.comparing(ServiceScheduleResponse::expectedVisitDate)).limit(5)
-                .map(x -> new DashboardSummaryResponse.OverdueServiceVisit(x.serviceScheduleId(), x.agreementNumber(), x.machineReferenceNumber(), x.siteName(), x.expectedVisitDate(), ChronoUnit.DAYS.between(x.expectedVisitDate(), today))).toList();
+        List<DashboardSummaryResponse.OverdueBreakdown> overdueBreakdowns = queries.overdueBreakdowns().stream()
+                .map(x -> new DashboardSummaryResponse.OverdueBreakdown(
+                        x.getBreakdownId(), x.getBreakdownNumber(), x.getMachineReferenceNumber(),
+                        x.getSiteName(), x.getExpectedCompletionAt(), x.getOverdueDays()))
+                .toList();
+        List<DashboardSummaryResponse.OverdueServiceVisit> overdueVisits = queries.overdueServiceVisits().stream()
+                .map(x -> new DashboardSummaryResponse.OverdueServiceVisit(
+                        x.getServiceScheduleId(), x.getAgreementNumber(), x.getMachineReferenceNumber(),
+                        x.getSiteName(), x.getExpectedVisitDate(), x.getOverdueDays()))
+                .toList();
 
-        List<MachineWarranty> warranties = warrantyRepository.findAllWithMachine().stream()
-                .filter(x -> x.getMachine() != null && (company == null || x.getMachine().getCompany() == company))
-                .filter(x -> !x.getEndDate().isBefore(yearStart) && !x.getStartDate().isAfter(today)).toList();
-        DashboardSummaryResponse.WarrantySummary warranty = new DashboardSummaryResponse.WarrantySummary(company, warranties.size(),
-                warranties.stream().filter(x -> x.getStatus() == WarrantyStatus.ACTIVE && !x.getEndDate().isBefore(today)).count(),
-                warranties.stream().filter(x -> x.getStatus() == WarrantyStatus.ACTIVE && !x.getEndDate().isBefore(today) && !x.getEndDate().isAfter(today.plusDays(30))).count(),
-                warranties.stream().filter(x -> x.getStatus() == WarrantyStatus.EXPIRED || x.getEndDate().isBefore(today)).count(),
-                warranties.stream().filter(x -> x.getStatus() == WarrantyStatus.VOID).count());
+        String companyName = company == null ? null : company.name();
+        DashboardQueryRepository.WarrantySummaryView warrantyCounts =
+                queries.warrantySummary(yearStart, today, today.plusDays(30), companyName);
+        DashboardSummaryResponse.WarrantySummary warranty = new DashboardSummaryResponse.WarrantySummary(
+                company, warrantyCounts.getTotal(), warrantyCounts.getActive(), warrantyCounts.getExpiring(),
+                warrantyCounts.getExpired(), warrantyCounts.getVoided());
 
-        return new DashboardSummaryResponse(today.getYear(), breakdowns.size(), breakdowns.stream().filter(x -> x.status() == BreakdownStatus.COMPLETED).count(), visits.size(), visits.stream().filter(x -> x.status() == ServiceScheduleStatus.COMPLETED).count(), daily, top, overdueBreakdowns, overdueVisits, warranty);
+        long totalBreakdowns = breakdownCounts.values().stream().mapToLong(Long::longValue).sum();
+        long totalVisits = visitCounts.values().stream().mapToLong(Long::longValue).sum();
+        return new DashboardSummaryResponse(
+                today.getYear(), totalBreakdowns,
+                breakdownCounts.getOrDefault(BreakdownStatus.COMPLETED.name(), 0L),
+                totalVisits, visitCounts.getOrDefault(ServiceScheduleStatus.COMPLETED.name(), 0L),
+                daily, top, overdueBreakdowns, overdueVisits, warranty);
+    }
+
+    private Map<String, Long> statusCounts(List<DashboardQueryRepository.StatusCountView> rows) {
+        Map<String, Long> result = new HashMap<>();
+        rows.forEach(row -> result.put(row.getStatus(), row.getTotal()));
+        return result;
+    }
+
+    private void mergeDaily(Map<LocalDate, Map<String, Long>> target,
+            List<DashboardQueryRepository.DailyStatusCountView> rows) {
+        rows.forEach(row -> target.computeIfAbsent(row.getJobDate(), ignored -> new HashMap<>())
+                .merge(row.getStatus(), row.getTotal(), Long::sum));
+    }
+
+    private double percentage(long completed, long total) {
+        return total == 0 ? 0 : Math.round(completed * 1000.0 / total) / 10.0;
     }
 }
