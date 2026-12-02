@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.time.LocalDate;
 
@@ -22,6 +23,8 @@ import java.time.LocalDate;
  */
 @Repository
 public interface MachineAgreementRepository extends JpaRepository<MachineAgreement, Long> {
+
+    List<MachineAgreement> findAllByMachineIdInOrderByMachineIdAscAgreementIdDesc(Collection<Long> machineIds);
 
     @Query(value = "select coalesce(max(cast(substring(agreement_number, length(:prefix) + 1) as unsigned)), 0) " +
             "from machine_agreement where agreement_number regexp concat('^', :prefix, '[0-9]+$')",

@@ -14,6 +14,7 @@ import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
 import com.gestetner.servvista.Dto.machines.MachineStatusChangeRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
 import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
+import com.gestetner.servvista.Models.Enums.Agreements.AgreementType;
 import com.gestetner.servvista.Models.Enums.Machines.TechnicianAssignmentRole;
 import com.gestetner.servvista.Models.Enums.Organization.Company;
 import com.gestetner.servvista.Models.Enums.Organization.Division;
@@ -26,6 +27,7 @@ import com.gestetner.servvista.Models.entity.machines.MachineStatusHistory;
 import com.gestetner.servvista.Models.entity.machines.MachineAssignment;
 import com.gestetner.servvista.Models.entity.machines.MachineTechnicianAssignment;
 import com.gestetner.servvista.Repositories.customers.CustomerRepository;
+import com.gestetner.servvista.Repositories.agreements.MachineAgreementRepository;
 import com.gestetner.servvista.Repositories.customers.CustomerSiteRepository;
 import com.gestetner.servvista.Repositories.customers.SiteContactRepository;
 import com.gestetner.servvista.Repositories.identity.TechnicianRepository;
@@ -56,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Locale;
 
 @Service
@@ -63,6 +66,7 @@ import java.util.Locale;
 public class MachineService {
 
     private final MachineRepository machineRepository;
+    private final MachineAgreementRepository machineAgreementRepository;
     private final MachineStatusHistoryRepository machineStatusHistoryRepository;
     private final MachineModelRepository machineModelRepository;
     private final MachineInvoiceRepository machineInvoiceRepository;
@@ -80,6 +84,7 @@ public class MachineService {
 
     public MachineService(
             MachineRepository machineRepository,
+            MachineAgreementRepository machineAgreementRepository,
             MachineStatusHistoryRepository machineStatusHistoryRepository,
             MachineModelRepository machineModelRepository,
             MachineInvoiceRepository machineInvoiceRepository,
@@ -95,6 +100,7 @@ public class MachineService {
             MachineAssignmentRepository machineAssignmentRepository,
             MachineTechnicianAssignmentRepository technicianAssignmentRepository) {
         this.machineRepository = machineRepository;
+        this.machineAgreementRepository = machineAgreementRepository;
         this.machineStatusHistoryRepository = machineStatusHistoryRepository;
         this.machineModelRepository = machineModelRepository;
         this.machineInvoiceRepository = machineInvoiceRepository;
@@ -370,9 +376,14 @@ public class MachineService {
 
     @Transactional(readOnly = true)
     public List<MachineResponse> getByCustomer(Long customerId) {
-        return machineRepository.findAllByCustomerIdWithDetails(customerId)
-                .stream()
-                .map(this::response)
+        List<Machine> machines = machineRepository.findAllByCustomerIdWithDetails(customerId);
+        if (machines.isEmpty()) return List.of();
+        Map<Long, AgreementType> agreementTypes = new HashMap<>();
+        machineAgreementRepository.findAllByMachineIdInOrderByMachineIdAscAgreementIdDesc(
+                        machines.stream().map(Machine::getMachineId).toList())
+                .forEach(item -> agreementTypes.putIfAbsent(item.getMachineId(), item.getAgreementType()));
+        return machines.stream()
+                .map(machine -> response(machine, agreementTypes.get(machine.getMachineId())))
                 .toList();
     }
 
@@ -681,12 +692,16 @@ public class MachineService {
     }
 
     private MachineResponse response(Machine machine) {
+        return response(machine, null);
+    }
+
+    private MachineResponse response(Machine machine, AgreementType agreementType) {
         CustomerSite site = machine.getCurrentCustomerSite();
         MachineInvoice invoice = machine.getMachineInvoice();
         SiteContact contact = site == null ? null : siteContactRepository
                 .findFirstByCustomerSiteIdOrderByIsPrimaryDescSiteContactIdAsc(site.getCustomerSiteId())
                 .orElse(null);
-        return response(machine, machine.getModel(), site, contact, invoice);
+        return response(machine, machine.getModel(), site, contact, invoice, agreementType);
     }
 
     private MachineResponse response(
@@ -695,6 +710,16 @@ public class MachineService {
             CustomerSite site,
             SiteContact contact,
             MachineInvoice invoice) {
+        return response(machine, model, site, contact, invoice, null);
+    }
+
+    private MachineResponse response(
+            Machine machine,
+            MachineModel model,
+            CustomerSite site,
+            SiteContact contact,
+            MachineInvoice invoice,
+            AgreementType agreementType) {
         return new MachineResponse(
                 machine.getMachineId(),
                 machine.getMachineReferenceNumber(),
@@ -705,6 +730,7 @@ public class MachineService {
                 model.getModelNumber(),
                 model.getModelName(),
                 machine.getCurrentStatus(),
+                agreementType,
                 machine.getCurrentMainTechnicianId(),
                 machine.getCurrentServiceTechnicianId(),
                 machine.getDealerId(),

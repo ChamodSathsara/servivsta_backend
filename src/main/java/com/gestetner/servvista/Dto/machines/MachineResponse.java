@@ -1,6 +1,7 @@
 package com.gestetner.servvista.Dto.machines;
 
 import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
+import com.gestetner.servvista.Models.Enums.Agreements.AgreementType;
 import com.gestetner.servvista.Models.Enums.Organization.Area;
 import com.gestetner.servvista.Models.Enums.Organization.Company;
 import com.gestetner.servvista.Models.Enums.Organization.Division;
@@ -19,6 +20,7 @@ public record MachineResponse(
         String modelNumber,
         String modelName,
         MachineStatus currentStatus,
+        AgreementType agreementType,
         Long currentMainTechnicianId,
         Long currentServiceTechnicianId,
         Long dealerId,
