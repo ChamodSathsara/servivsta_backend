@@ -68,7 +68,7 @@ public class StaffUserService {
     public TechnicianUserResponse createTechnician(CreateTechnicianUserRequest request) {
         try {
             User user = createUser(request, Role.TECHNICIAN);
-            List<Company> companies = assignCompanies(user, request);
+            List<Company> companies = assignCompanies(user, validateCompanies(request.companies()));
             Technician technician = new Technician();
             technician.setUserId(user.getUserId());
             technician.setTechCode(request.techCode().trim());
@@ -312,7 +312,8 @@ public class StaffUserService {
             technicianRepository.saveAndFlush(technician);
             userCompanyRepository.deleteAllByUserId(user.getUserId());
             userCompanyRepository.flush();
-            List<Company> companies = assignCompanies(user, request);
+            List<Company> companies = assignCompanies(
+                    user, validateCompanies(request.companies()));
             return new TechnicianUserResponse(
                     userMapper.toResponse(user), technician.getTechnicianId(),
                     technician.getTechCode(), technician.getTechnicianRole(),

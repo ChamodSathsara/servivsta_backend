@@ -25,5 +25,5 @@ public record UpdateTechnicianUserRequest(
         @NotNull @Size(min = 1, max = 2) List<@NotNull Company> companies,
         @NotBlank @Size(max = 20) String techCode,
         @NotNull TechnicianRole technicianRole
-) implements UpdateUserAccountRequest, CompanyAssignmentRequest {
+) implements UpdateUserAccountRequest {
 }
