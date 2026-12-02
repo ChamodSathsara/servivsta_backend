@@ -310,10 +310,13 @@ public class StaffUserService {
             technician.setCities(normalizeOptional(request.cities()));
             technician.setTechnicianRole(request.technicianRole());
             technicianRepository.saveAndFlush(technician);
+            userCompanyRepository.deleteAllByUserId(user.getUserId());
+            userCompanyRepository.flush();
+            List<Company> companies = assignCompanies(user, request);
             return new TechnicianUserResponse(
                     userMapper.toResponse(user), technician.getTechnicianId(),
                     technician.getTechCode(), technician.getTechnicianRole(),
-                    getCompanies(user.getUserId()), getDivisions(technician),
+                    companies, getDivisions(technician),
                     technician.getCities());
         } catch (DataIntegrityViolationException exception) {
             throw duplicateDetails(exception);
