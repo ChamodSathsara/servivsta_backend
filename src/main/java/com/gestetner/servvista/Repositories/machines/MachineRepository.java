@@ -78,6 +78,16 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
     List<Machine> findAllByCustomerIdWithDetails(Long customerId);
 
     @Query("""
+            select machine from Machine machine
+            left join fetch machine.model
+            left join fetch machine.machineInvoice
+            left join fetch machine.currentCustomerSite
+            where machine.currentMainTechnicianId = :technicianId
+            order by machine.machineReferenceNumber
+            """)
+    List<Machine> findAllByMainTechnicianIdWithDetails(Long technicianId);
+
+    @Query("""
             select site.customerId, count(machine)
             from Machine machine
             join machine.currentCustomerSite site

@@ -91,6 +91,13 @@ public class MachineController {
         return ResponseEntity.ok(machineService.getByCustomer(customerId));
     }
 
+    @GetMapping("/main-technician/{technicianId}")
+    @Operation(summary = "Get machines currently assigned to a main technician")
+    public ResponseEntity<List<MachineResponse>> getByMainTechnician(
+            @PathVariable Long technicianId) {
+        return ResponseEntity.ok(machineService.getByMainTechnician(technicianId));
+    }
+
     @GetMapping("/customer-counts")
     @Operation(summary = "Get machine counts for customers")
     public ResponseEntity<Map<Long, Long>> getCustomerMachineCounts(

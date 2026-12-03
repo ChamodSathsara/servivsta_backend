@@ -388,6 +388,17 @@ public class MachineService {
     }
 
     @Transactional(readOnly = true)
+    public List<MachineResponse> getByMainTechnician(Long technicianId) {
+        if (!technicianRepository.existsById(technicianId)) {
+            throw notFound("Technician", technicianId);
+        }
+        return machineRepository.findAllByMainTechnicianIdWithDetails(technicianId)
+                .stream()
+                .map(this::response)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Map<Long, Long> countByCustomers(Collection<Long> customerIds) {
         Map<Long, Long> counts = new LinkedHashMap<>();
         customerIds.forEach(customerId -> counts.put(customerId, 0L));
