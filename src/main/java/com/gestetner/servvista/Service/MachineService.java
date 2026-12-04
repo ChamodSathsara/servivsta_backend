@@ -399,6 +399,14 @@ public class MachineService {
     }
 
     @Transactional(readOnly = true)
+    public long countByServiceTechnician(Long technicianId) {
+        if (!technicianRepository.existsById(technicianId)) {
+            throw notFound("Technician", technicianId);
+        }
+        return machineRepository.countByCurrentServiceTechnicianId(technicianId);
+    }
+
+    @Transactional(readOnly = true)
     public Map<Long, Long> countByCustomers(Collection<Long> customerIds) {
         Map<Long, Long> counts = new LinkedHashMap<>();
         customerIds.forEach(customerId -> counts.put(customerId, 0L));

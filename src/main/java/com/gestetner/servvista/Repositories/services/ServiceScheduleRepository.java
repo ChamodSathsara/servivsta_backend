@@ -2,6 +2,7 @@ package com.gestetner.servvista.Repositories.services;
 
 import com.gestetner.servvista.Dto.reports.ServiceVisitReportRow;
 import com.gestetner.servvista.Models.Enums.Agreements.AgreementType;
+import com.gestetner.servvista.Models.Enums.Agreements.AgreementStatus;
 import com.gestetner.servvista.Models.Enums.Organization.Area;
 import com.gestetner.servvista.Models.Enums.Organization.Company;
 import com.gestetner.servvista.Models.Enums.Organization.Division;
@@ -23,6 +24,17 @@ import java.util.Optional;
  */
 @Repository
 public interface ServiceScheduleRepository extends JpaRepository<ServiceSchedule, Long> {
+
+    @Query("""
+            select count(schedule),
+                   coalesce(sum(case when schedule.status = com.gestetner.servvista.Models.Enums.Services.ServiceScheduleStatus.COMPLETED then 1 else 0 end), 0),
+                   coalesce(sum(case when schedule.status = com.gestetner.servvista.Models.Enums.Services.ServiceScheduleStatus.CANCELLED then 1 else 0 end), 0)
+            from ServiceSchedule schedule
+            where schedule.assignedTechnicianId = :technicianId
+              and (:fromDate is null or schedule.expectedVisitDate >= :fromDate)
+              and (:toDate is null or schedule.expectedVisitDate <= :toDate)
+            """)
+    List<Object[]> technicianPerformance(Long technicianId, LocalDate fromDate, LocalDate toDate);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -62,15 +74,23 @@ public interface ServiceScheduleRepository extends JpaRepository<ServiceSchedule
             where (:search is null
                    or lower(machine.machineReferenceNumber) like lower(concat('%', :search, '%')))
               and (:status is null or schedule.status = :status)
+              and (:company is null or machine.company = :company)
+              and (:division is null or machine.division = :division)
+              and (:agreementStatus is null or schedule.agreement.agreementStatus = :agreementStatus)
             """, countQuery = """
             select count(schedule) from ServiceSchedule schedule
             join schedule.machine machine
+            join schedule.agreement agreement
             where (:search is null
                    or lower(machine.machineReferenceNumber) like lower(concat('%', :search, '%')))
               and (:status is null or schedule.status = :status)
+              and (:company is null or machine.company = :company)
+              and (:division is null or machine.division = :division)
+              and (:agreementStatus is null or agreement.agreementStatus = :agreementStatus)
             """)
     Page<ServiceSchedule> findPageWithDetails(
-            String search, ServiceScheduleStatus status, Pageable pageable);
+            String search, ServiceScheduleStatus status, Company company, Division division,
+            AgreementStatus agreementStatus, Pageable pageable);
 
     @Query("""
             select schedule from ServiceSchedule schedule

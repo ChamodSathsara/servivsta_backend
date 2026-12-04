@@ -21,6 +21,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import com.gestetner.servvista.Models.Enums.Services.ServiceScheduleStatus;
+import com.gestetner.servvista.Models.Enums.Organization.Company;
+import com.gestetner.servvista.Models.Enums.Organization.Division;
+import com.gestetner.servvista.Models.Enums.Agreements.AgreementStatus;
 
 import java.util.List;
 
@@ -42,10 +45,14 @@ public class ServiceScheduleController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) ServiceScheduleStatus status) {
+            @RequestParam(required = false) ServiceScheduleStatus status,
+            @RequestParam(required = false) Company company,
+            @RequestParam(required = false) Division division,
+            @RequestParam(required = false) AgreementStatus agreementStatus) {
         int safeSize = Math.min(Math.max(size, 1), 100);
         return ResponseEntity.ok(serviceScheduleService.getPage(
-                search, status, PageRequest.of(Math.max(page, 0), safeSize,
+                search, status, company, division, agreementStatus,
+                PageRequest.of(Math.max(page, 0), safeSize,
                         Sort.by(Sort.Order.asc("expectedVisitDate"),
                                 Sort.Order.asc("serviceScheduleId")))));
     }

@@ -3,6 +3,8 @@ package com.gestetner.servvista.Controllers;
 import com.gestetner.servvista.Dto.identity.*;
 import com.gestetner.servvista.Service.StaffUserService;
 import com.gestetner.servvista.Service.UserService;
+import com.gestetner.servvista.Service.TechnicianPerformanceService;
+import com.gestetner.servvista.Dto.technician.TechnicianPerformanceResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -18,9 +20,12 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/users")
@@ -30,10 +35,13 @@ public class UserController {
 
     private final UserService userService;
     private final StaffUserService staffUserService;
+    private final TechnicianPerformanceService technicianPerformanceService;
 
-    public UserController(UserService userService, StaffUserService staffUserService) {
+    public UserController(UserService userService, StaffUserService staffUserService,
+            TechnicianPerformanceService technicianPerformanceService) {
         this.userService = userService;
         this.staffUserService = staffUserService;
+        this.technicianPerformanceService = technicianPerformanceService;
     }
 
     @PostMapping
@@ -137,6 +145,15 @@ public class UserController {
     })
     public ResponseEntity<TechnicianUserResponse> getTechnician(@PathVariable Long technicianId) {
         return ResponseEntity.ok(staffUserService.getTechnician(technicianId));
+    }
+
+    @GetMapping("/technician/{technicianId}/performance")
+    @Operation(summary = "Get technician service visit and breakdown performance")
+    public ResponseEntity<TechnicianPerformanceResponse> getTechnicianPerformance(
+            @PathVariable Long technicianId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        return ResponseEntity.ok(technicianPerformanceService.get(technicianId, fromDate, toDate));
     }
 
     @GetMapping("/coordinator")

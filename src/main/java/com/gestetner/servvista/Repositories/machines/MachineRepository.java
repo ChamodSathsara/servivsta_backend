@@ -87,6 +87,8 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
             """)
     List<Machine> findAllByMainTechnicianIdWithDetails(Long technicianId);
 
+    long countByCurrentServiceTechnicianId(Long technicianId);
+
     @Query("""
             select site.customerId, count(machine)
             from Machine machine

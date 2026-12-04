@@ -198,10 +198,15 @@ public class ServiceScheduleService {
     }
 
     public Page<ServiceScheduleResponse> getPage(
-            String search, ServiceScheduleStatus status, Pageable pageable) {
+            String search, ServiceScheduleStatus status,
+            com.gestetner.servvista.Models.Enums.Organization.Company company,
+            com.gestetner.servvista.Models.Enums.Organization.Division division,
+            com.gestetner.servvista.Models.Enums.Agreements.AgreementStatus agreementStatus,
+            Pageable pageable) {
         markDueVisits();
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
-        return scheduleRepository.findPageWithDetails(normalizedSearch, status, pageable)
+        return scheduleRepository.findPageWithDetails(
+                        normalizedSearch, status, company, division, agreementStatus, pageable)
                 .map(this::response);
     }
 
