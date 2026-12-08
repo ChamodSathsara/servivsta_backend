@@ -87,6 +87,38 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
             """)
     List<Machine> findAllByMainTechnicianIdWithDetails(Long technicianId);
 
+    @Query("""
+            select new com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse(
+                machine.machineId, machine.machineReferenceNumber, machine.serialNumber,
+                model.modelNumber, customer.customerId, customer.customerName, site.siteName,
+                machine.company, machine.division,
+                machine.currentMainTechnicianId, machine.currentServiceTechnicianId)
+            from Machine machine
+            left join machine.model model
+            left join machine.currentCustomerSite site
+            left join site.customer customer
+            where machine.currentMainTechnicianId = :technicianId
+            order by machine.machineReferenceNumber
+            """)
+    List<com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse>
+            findMainTechnicianMachineBase(Long technicianId);
+
+    @Query("""
+            select new com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse(
+                machine.machineId, machine.machineReferenceNumber, machine.serialNumber,
+                model.modelNumber, customer.customerId, customer.customerName, site.siteName,
+                machine.company, machine.division,
+                machine.currentMainTechnicianId, machine.currentServiceTechnicianId)
+            from Machine machine
+            left join machine.model model
+            left join machine.currentCustomerSite site
+            left join site.customer customer
+            where machine.currentServiceTechnicianId = :technicianId
+            order by machine.machineReferenceNumber
+            """)
+    List<com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse>
+            findServiceTechnicianMachineBase(Long technicianId);
+
     long countByCurrentServiceTechnicianId(Long technicianId);
 
     @Query("""

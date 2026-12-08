@@ -9,6 +9,10 @@ import com.gestetner.servvista.Dto.machines.MachineHistoryEventResponse;
 import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
 import com.gestetner.servvista.Dto.machines.MachineStatusChangeRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
+import com.gestetner.servvista.Dto.machines.BulkTechnicianReassignmentRequest;
+import com.gestetner.servvista.Dto.machines.BulkTechnicianReassignmentResponse;
+import com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse;
+import com.gestetner.servvista.Models.Enums.Machines.TechnicianAssignmentRole;
 import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationRequest;
 import com.gestetner.servvista.Dto.portal.MachinePortalRegistrationResponse;
 import com.gestetner.servvista.Service.MachineService;
@@ -102,6 +106,22 @@ public class MachineController {
     @Operation(summary = "Count machines currently assigned to a service technician")
     public ResponseEntity<Long> countByServiceTechnician(@PathVariable Long technicianId) {
         return ResponseEntity.ok(machineService.countByServiceTechnician(technicianId));
+    }
+
+    @GetMapping("/technician/{technicianId}/machine-base")
+    @Operation(summary = "Get a technician's main or service machine base")
+    public ResponseEntity<List<TechnicianMachineBaseResponse>> getTechnicianMachineBase(
+            @PathVariable Long technicianId,
+            @RequestParam TechnicianAssignmentRole role) {
+        return ResponseEntity.ok(machineService.getTechnicianMachineBase(technicianId, role));
+    }
+
+    @PostMapping("/technician/{technicianId}/machine-base/reassign")
+    @Operation(summary = "Bulk reassign selected machines from one technician to another")
+    public ResponseEntity<BulkTechnicianReassignmentResponse> reassignTechnicianMachineBase(
+            @PathVariable Long technicianId,
+            @Valid @RequestBody BulkTechnicianReassignmentRequest request) {
+        return ResponseEntity.ok(machineService.reassignTechnicianMachineBase(technicianId, request));
     }
 
     @GetMapping("/customer-counts")

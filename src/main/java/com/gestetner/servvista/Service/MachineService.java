@@ -13,6 +13,9 @@ import com.gestetner.servvista.Dto.machines.MachineHistoryEventResponse;
 import com.gestetner.servvista.Dto.machines.MachineReturnRequest;
 import com.gestetner.servvista.Dto.machines.MachineStatusChangeRequest;
 import com.gestetner.servvista.Dto.machines.MachineTechnicianChangeRequest;
+import com.gestetner.servvista.Dto.machines.BulkTechnicianReassignmentRequest;
+import com.gestetner.servvista.Dto.machines.BulkTechnicianReassignmentResponse;
+import com.gestetner.servvista.Dto.machines.TechnicianMachineBaseResponse;
 import com.gestetner.servvista.Models.Enums.Machines.MachineStatus;
 import com.gestetner.servvista.Models.Enums.Agreements.AgreementType;
 import com.gestetner.servvista.Models.Enums.Machines.TechnicianAssignmentRole;
@@ -405,6 +408,64 @@ public class MachineService {
             throw notFound("Technician", technicianId);
         }
         return machineRepository.countByCurrentServiceTechnicianId(technicianId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TechnicianMachineBaseResponse> getTechnicianMachineBase(
+            Long technicianId, TechnicianAssignmentRole assignmentRole) {
+        if (!technicianRepository.existsById(technicianId)) {
+            throw notFound("Technician", technicianId);
+        }
+        return assignmentRole == TechnicianAssignmentRole.MAIN
+                ? machineRepository.findMainTechnicianMachineBase(technicianId)
+                : machineRepository.findServiceTechnicianMachineBase(technicianId);
+    }
+
+    public BulkTechnicianReassignmentResponse reassignTechnicianMachineBase(
+            Long sourceTechnicianId, BulkTechnicianReassignmentRequest request) {
+        requireExists(technicianRepository.existsById(sourceTechnicianId), "Source technician", sourceTechnicianId);
+        requireExists(technicianRepository.existsById(request.targetTechnicianId()), "Target technician", request.targetTechnicianId());
+        requireExists(userRepository.existsById(request.performedBy()), "User", request.performedBy());
+        if (sourceTechnicianId.equals(request.targetTechnicianId())) {
+            throw new IllegalArgumentException("Source and target technicians must be different");
+        }
+        List<Long> machineIds = request.machineIds().stream().distinct().toList();
+        List<Machine> machines = machineRepository.findAllById(machineIds);
+        if (machines.size() != machineIds.size()) {
+            throw new IllegalArgumentException("One or more selected machines were not found");
+        }
+        for (Machine machine : machines) {
+            Long currentTechnicianId = request.assignmentRole() == TechnicianAssignmentRole.MAIN
+                    ? machine.getCurrentMainTechnicianId() : machine.getCurrentServiceTechnicianId();
+            if (!sourceTechnicianId.equals(currentTechnicianId)) {
+                throw new IllegalStateException(
+                        "Machine " + machine.getMachineReferenceNumber()
+                                + " is no longer assigned to the selected source technician");
+            }
+            Long otherTechnicianId = request.assignmentRole() == TechnicianAssignmentRole.MAIN
+                    ? machine.getCurrentServiceTechnicianId() : machine.getCurrentMainTechnicianId();
+            if (request.targetTechnicianId().equals(otherTechnicianId)) {
+                throw new IllegalArgumentException(
+                        "Target technician is already assigned to the other role for machine "
+                                + machine.getMachineReferenceNumber());
+            }
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (Machine machine : machines) {
+            replaceTechnician(machine.getMachineId(), request.assignmentRole(),
+                    request.targetTechnicianId(), request.effectiveDate(), request.performedBy());
+            if (request.assignmentRole() == TechnicianAssignmentRole.MAIN) {
+                machine.setCurrentMainTechnicianId(request.targetTechnicianId());
+            } else {
+                machine.setCurrentServiceTechnicianId(request.targetTechnicianId());
+            }
+            machine.setUpdatedBy(request.performedBy());
+            machine.setUpdatedAt(now);
+        }
+        machineRepository.saveAllAndFlush(machines);
+        return new BulkTechnicianReassignmentResponse(
+                request.assignmentRole(), sourceTechnicianId,
+                request.targetTechnicianId(), machines.size());
     }
 
     @Transactional(readOnly = true)
