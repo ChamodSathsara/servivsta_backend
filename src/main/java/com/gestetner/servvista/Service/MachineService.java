@@ -328,6 +328,7 @@ public class MachineService {
     }
 
     public MachineResponse create(MachineRequest request) {
+        validateCreateDetails(request);
         MachineModel model = validateReferences(request);
         validateCreateUniqueValues(request);
         LocalDateTime now = LocalDateTime.now();
@@ -437,8 +438,8 @@ public class MachineService {
     public MachineResponse update(Long machineId, MachineRequest request) {
         Machine machine = findMachine(machineId);
         CustomerSite site = findSite(machine.getCurrentCustomerSiteId());
-        MachineInvoice invoice = findInvoice(machine.getMachineInvoiceId());
-        SiteContact contact = findContact(site.getCustomerSiteId());
+        MachineInvoice invoice = findInvoiceOptional(machine.getMachineInvoiceId());
+        SiteContact contact = findContactOptional(site.getCustomerSiteId());
         MachineModel model = validateReferences(request);
         validateUpdateUniqueValues(machineId, site, contact, invoice, request);
         LocalDateTime now = LocalDateTime.now();
@@ -446,13 +447,34 @@ public class MachineService {
 
         try {
             updateSite(site, request.customerSite(), request.performedBy(), now);
-            updateContact(contact, request.siteContact(), request.performedBy(), now);
-            updateInvoice(invoice, request.machineInvoice(), request.customerSite().customerId());
+            if (hasContactData(request.siteContact())) {
+                validateContactDetails(request.siteContact());
+                if (contact == null) {
+                    contact = createContact(
+                            request.siteContact(), site.getCustomerSiteId(), request.performedBy(), now);
+                } else {
+                    updateContact(contact, request.siteContact(), request.performedBy(), now);
+                }
+            }
+            if (hasInvoiceData(request.machineInvoice())) {
+                validateInvoiceDetails(request.machineInvoice());
+                if (invoice == null) {
+                    invoice = findOrCreateInvoice(
+                            request.machineInvoice(), request.customerSite().customerId(), request.performedBy(), now);
+                    machine.setMachineInvoiceId(invoice.getMachineInvoiceId());
+                } else {
+                    updateInvoice(invoice, request.machineInvoice(), request.customerSite().customerId());
+                }
+            }
             updateMachine(machine, request.machine(), request.performedBy(), now);
 
             customerSiteRepository.saveAndFlush(site);
-            siteContactRepository.saveAndFlush(contact);
-            machineInvoiceRepository.saveAndFlush(invoice);
+            if (contact != null) {
+                siteContactRepository.saveAndFlush(contact);
+            }
+            if (invoice != null) {
+                machineInvoiceRepository.saveAndFlush(invoice);
+            }
             machineRepository.saveAndFlush(machine);
 
             if (previousStatus != machine.getCurrentStatus()) {
@@ -545,6 +567,23 @@ public class MachineService {
         }
     }
 
+    private void validateCreateDetails(MachineRequest request) {
+        validateContactDetails(request.siteContact());
+        validateInvoiceDetails(request.machineInvoice());
+    }
+
+    private void validateContactDetails(SiteContactData data) {
+        if (data == null || !hasText(data.contactName()) || !hasText(data.email())) {
+            throw new IllegalArgumentException("Contact name and email are required");
+        }
+    }
+
+    private void validateInvoiceDetails(MachineInvoiceData data) {
+        if (data == null || !hasText(data.invoiceNumber())) {
+            throw new IllegalArgumentException("Invoice number is required");
+        }
+    }
+
     private void validateUpdateUniqueValues(
             Long machineId,
             CustomerSite site,
@@ -552,25 +591,49 @@ public class MachineService {
             MachineInvoice invoice,
             MachineRequest request) {
         String serial = normalizeCode(request.machine().serialNumber());
-        String invoiceNumber = normalizeCode(request.machineInvoice().invoiceNumber());
+        String invoiceNumber = optional(request.machineInvoice().invoiceNumber());
         String siteName = request.customerSite().siteName().trim();
-        String email = request.siteContact().email().trim();
+        String email = optional(request.siteContact().email());
 
         if (machineRepository.existsBySerialNumberIgnoreCaseAndMachineIdNot(serial, machineId)) {
             throw duplicate("Machine serial number", serial);
         }
-        if (machineInvoiceRepository.existsByInvoiceNumberIgnoreCaseAndCustomerIdAndMachineInvoiceIdNot(
-                invoiceNumber, request.customerSite().customerId(), invoice.getMachineInvoiceId())) {
-            throw duplicate("Invoice number", invoiceNumber);
+        if (invoiceNumber != null) {
+            boolean duplicateInvoice = invoice != null
+                    && machineInvoiceRepository.existsByInvoiceNumberIgnoreCaseAndCustomerIdAndMachineInvoiceIdNot(
+                            invoiceNumber, request.customerSite().customerId(), invoice.getMachineInvoiceId());
+            if (duplicateInvoice) {
+                throw duplicate("Invoice number", invoiceNumber);
+            }
         }
         if (customerSiteRepository.existsByCustomerIdAndSiteNameIgnoreCaseAndCustomerSiteIdNot(
                 request.customerSite().customerId(), siteName, site.getCustomerSiteId())) {
             throw duplicate("Customer site", siteName);
         }
-        if (siteContactRepository.existsByCustomerSiteIdAndEmailIgnoreCaseAndSiteContactIdNot(
-                site.getCustomerSiteId(), email, contact.getSiteContactId())) {
-            throw duplicate("Site contact email", email);
+        if (email != null) {
+            boolean duplicateEmail = contact == null
+                    ? siteContactRepository.existsByCustomerSiteIdAndEmailIgnoreCase(
+                            site.getCustomerSiteId(), email)
+                    : siteContactRepository.existsByCustomerSiteIdAndEmailIgnoreCaseAndSiteContactIdNot(
+                            site.getCustomerSiteId(), email, contact.getSiteContactId());
+            if (duplicateEmail) {
+                throw duplicate("Site contact email", email);
+            }
         }
+    }
+
+    private boolean hasContactData(SiteContactData data) {
+        return data != null && (hasText(data.contactName()) || hasText(data.email())
+                || hasText(data.mobileNumber()) || hasText(data.designation()));
+    }
+
+    private boolean hasInvoiceData(MachineInvoiceData data) {
+        return data != null && (hasText(data.invoiceNumber()) || hasText(data.belitaInvoiceNumber())
+                || data.invoiceDate() != null || hasText(data.note()));
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private CustomerSite createSite(CustomerSiteData data, Long performedBy, LocalDateTime now) {
@@ -807,12 +870,21 @@ public class MachineService {
                         "A site contact was not found for customer site " + siteId));
     }
 
+    private SiteContact findContactOptional(Long siteId) {
+        return siteContactRepository.findFirstByCustomerSiteIdOrderByIsPrimaryDescSiteContactIdAsc(siteId)
+                .orElse(null);
+    }
+
     private MachineInvoice findInvoice(Long invoiceId) {
         if (invoiceId == null) {
             throw new EntityNotFoundException("Machine does not have an invoice");
         }
         return machineInvoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> notFound("Machine invoice", invoiceId));
+    }
+
+    private MachineInvoice findInvoiceOptional(Long invoiceId) {
+        return invoiceId == null ? null : machineInvoiceRepository.findById(invoiceId).orElse(null);
     }
 
     private String nextReferenceNumber() {
