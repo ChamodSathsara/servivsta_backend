@@ -26,6 +26,16 @@ public interface MachineAgreementRepository extends JpaRepository<MachineAgreeme
 
     List<MachineAgreement> findAllByMachineIdInOrderByMachineIdAscAgreementIdDesc(Collection<Long> machineIds);
 
+    @Query("""
+            select agreement from MachineAgreement agreement
+            join fetch agreement.machine
+            left join fetch agreement.installationJob
+            left join fetch agreement.previousAgreement
+            where agreement.machineId = :machineId
+            order by agreement.agreementStartDate desc, agreement.agreementId desc
+            """)
+    List<MachineAgreement> findAllByMachineIdWithDetails(@Param("machineId") Long machineId);
+
     @Query(value = "select coalesce(max(cast(substring(agreement_number, length(:prefix) + 1) as unsigned)), 0) " +
             "from machine_agreement where agreement_number regexp concat('^', :prefix, '[0-9]+$')",
             nativeQuery = true)

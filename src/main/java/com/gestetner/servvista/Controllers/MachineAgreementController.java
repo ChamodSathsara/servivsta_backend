@@ -53,6 +53,13 @@ public class MachineAgreementController {
         return ResponseEntity.ok(agreementService.getById(agreementId));
     }
 
+    @GetMapping("/machine/{machineId}")
+    @Operation(summary = "Get all agreements for a machine")
+    public ResponseEntity<List<MachineAgreementResponse>> getByMachine(
+            @PathVariable Long machineId) {
+        return ResponseEntity.ok(agreementService.getByMachine(machineId));
+    }
+
     @PutMapping("/{agreementId}")
     @Operation(summary = "Update a machine agreement")
     public ResponseEntity<MachineAgreementResponse> update(

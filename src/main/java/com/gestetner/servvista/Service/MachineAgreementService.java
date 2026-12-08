@@ -87,6 +87,15 @@ public class MachineAgreementService {
         return response(find(agreementId));
     }
 
+    @Transactional(readOnly = true)
+    public List<MachineAgreementResponse> getByMachine(Long machineId) {
+        requireExists(machineRepository.existsById(machineId), "Machine", machineId);
+        return agreementRepository.findAllByMachineIdWithDetails(machineId)
+                .stream()
+                .map(this::response)
+                .toList();
+    }
+
     public MachineAgreementResponse update(
             Long agreementId,
             MachineAgreementRequest request) {
