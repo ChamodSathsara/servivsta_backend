@@ -195,10 +195,6 @@ public class MachineService {
         requireExists(userRepository.existsById(request.performedBy()), "User", request.performedBy());
         validateOptional(request.mainTechnicianId(), technicianRepository::existsById, "Main technician");
         validateOptional(request.serviceTechnicianId(), technicianRepository::existsById, "Service technician");
-        if (request.mainTechnicianId() != null
-                && request.mainTechnicianId().equals(request.serviceTechnicianId())) {
-            throw new IllegalArgumentException("Main and service technicians must be different");
-        }
         replaceTechnician(machineId, TechnicianAssignmentRole.MAIN,
                 request.mainTechnicianId(), request.effectiveDate(), request.performedBy());
         replaceTechnician(machineId, TechnicianAssignmentRole.SERVICE,
@@ -441,13 +437,6 @@ public class MachineService {
                 throw new IllegalStateException(
                         "Machine " + machine.getMachineReferenceNumber()
                                 + " is no longer assigned to the selected source technician");
-            }
-            Long otherTechnicianId = request.assignmentRole() == TechnicianAssignmentRole.MAIN
-                    ? machine.getCurrentServiceTechnicianId() : machine.getCurrentMainTechnicianId();
-            if (request.targetTechnicianId().equals(otherTechnicianId)) {
-                throw new IllegalArgumentException(
-                        "Target technician is already assigned to the other role for machine "
-                                + machine.getMachineReferenceNumber());
             }
         }
         LocalDateTime now = LocalDateTime.now();

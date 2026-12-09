@@ -82,8 +82,6 @@ public class NewSaleWorkflowService {
 
     public WorkflowResponse coordinate(Long id, CoordinatorStageRequest request) {
         NewSaleWorkflow w=require(id, NewSaleWorkflowStatus.AWAITING_COORDINATOR);
-        if (request.mainTechnicianId().equals(request.serviceTechnicianId()))
-            throw new IllegalArgumentException("Main and service technicians must be different");
         if (!technicianRepository.existsById(request.mainTechnicianId()) ||
                 !technicianRepository.existsById(request.serviceTechnicianId()))
             throw new EntityNotFoundException("Selected technician was not found");
