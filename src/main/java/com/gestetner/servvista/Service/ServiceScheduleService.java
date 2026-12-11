@@ -197,6 +197,12 @@ public class ServiceScheduleService {
         return scheduleRepository.findAllWithDetails().stream().map(this::response).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ServiceScheduleResponse> getByTechnician(Long technicianId) {
+        return scheduleRepository.findAllByAssignedTechnicianIdWithDetails(technicianId)
+                .stream().map(this::response).toList();
+    }
+
     public Page<ServiceScheduleResponse> getPage(
             String search, ServiceScheduleStatus status,
             com.gestetner.servvista.Models.Enums.Organization.Company company,

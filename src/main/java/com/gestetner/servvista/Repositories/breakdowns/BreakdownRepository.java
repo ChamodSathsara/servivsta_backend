@@ -31,6 +31,18 @@ public interface BreakdownRepository extends JpaRepository<Breakdown, Long> {
     @Query("select breakdown from Breakdown breakdown join fetch breakdown.machine join fetch breakdown.customerSite order by breakdown.breakdownId desc")
     List<Breakdown> findAllWithDetails();
 
+    @Query("""
+            select distinct breakdown from Breakdown breakdown
+            join fetch breakdown.machine
+            join fetch breakdown.customerSite
+            join BreakdownTechnicianAssignment assignment
+              on assignment.breakdownId = breakdown.breakdownId
+            where assignment.technicianId = :technicianId
+              and assignment.assignmentStatus = com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownAssignmentStatus.CURRENT
+            order by breakdown.breakdownId desc
+            """)
+    List<Breakdown> findAllByCurrentTechnicianIdWithDetails(Long technicianId);
+
     @Query("select breakdown from Breakdown breakdown join fetch breakdown.machine join fetch breakdown.customerSite where breakdown.breakdownId = :breakdownId")
     Optional<Breakdown> findByIdWithDetails(Long breakdownId);
 

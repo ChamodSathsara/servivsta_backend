@@ -83,9 +83,7 @@ public class TechnicianMobileService {
     @Transactional(readOnly = true)
     public List<InstallationJobResponse> installations(Long userId) {
         Long technicianId = technician(userId).getTechnicianId();
-        return installationService.getAllJobs().stream()
-                .filter(job -> technicianId.equals(job.assignedTechnicianId()))
-                .toList();
+        return installationService.getJobsByTechnician(technicianId);
     }
 
     @Transactional(readOnly = true)
@@ -126,9 +124,7 @@ public class TechnicianMobileService {
     @Transactional(readOnly = true)
     public List<BreakdownResponse> breakdowns(Long userId) {
         Long technicianId = technician(userId).getTechnicianId();
-        return breakdownService.getAll().stream()
-                .filter(item -> ownsBreakdown(technicianId, item.breakdownId()))
-                .toList();
+        return breakdownService.getByCurrentTechnician(technicianId);
     }
 
     @Transactional(readOnly = true)
@@ -164,9 +160,7 @@ public class TechnicianMobileService {
 
     public List<ServiceScheduleResponse> schedules(Long userId) {
         Long technicianId = technician(userId).getTechnicianId();
-        return scheduleService.getAll().stream()
-                .filter(item -> technicianId.equals(item.assignedTechnicianId()))
-                .toList();
+        return scheduleService.getByTechnician(technicianId);
     }
 
     public List<ServiceScheduleResponse> currentMonthSchedules(Long userId) {

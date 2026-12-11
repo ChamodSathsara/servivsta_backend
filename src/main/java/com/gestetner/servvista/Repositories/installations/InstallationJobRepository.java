@@ -39,6 +39,19 @@ public interface InstallationJobRepository extends JpaRepository<InstallationJob
             left join fetch job.dealer
             left join fetch job.rep
             join fetch job.assignedTechnician
+            where job.assignedTechnicianId = :technicianId
+            order by job.installationJobId
+            """)
+    List<InstallationJob> findAllByAssignedTechnicianIdWithDetails(Long technicianId);
+
+    @Query("""
+            select job from InstallationJob job
+            join fetch job.customer
+            left join fetch job.customerSite
+            left join fetch job.machineInvoice
+            left join fetch job.dealer
+            left join fetch job.rep
+            join fetch job.assignedTechnician
             where job.installationJobId = :jobId
             """)
     Optional<InstallationJob> findByIdWithDetails(Long jobId);

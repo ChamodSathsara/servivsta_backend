@@ -103,6 +103,12 @@ public class BreakdownService {
     }
 
     @Transactional(readOnly = true)
+    public List<BreakdownResponse> getByCurrentTechnician(Long technicianId) {
+        return breakdownRepository.findAllByCurrentTechnicianIdWithDetails(technicianId)
+                .stream().map(this::response).toList();
+    }
+
+    @Transactional(readOnly = true)
     public BreakdownResponse getById(Long breakdownId) {
         return response(findBreakdown(breakdownId));
     }

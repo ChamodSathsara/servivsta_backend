@@ -129,6 +129,14 @@ public class InstallationService {
     }
 
     @Transactional(readOnly = true)
+    public List<InstallationJobResponse> getJobsByTechnician(Long technicianId) {
+        return jobRepository.findAllByAssignedTechnicianIdWithDetails(technicianId)
+                .stream()
+                .map(this::jobResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public InstallationJobResponse getJobById(Long jobId) {
         return jobResponse(findJob(jobId));
     }

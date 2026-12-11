@@ -65,6 +65,16 @@ public interface ServiceScheduleRepository extends JpaRepository<ServiceSchedule
             """)
     List<ServiceSchedule> findAllWithDetails();
 
+    @Query("""
+            select schedule from ServiceSchedule schedule
+            join fetch schedule.agreement
+            join fetch schedule.machine
+            left join fetch schedule.assignedTechnician
+            where schedule.assignedTechnicianId = :technicianId
+            order by schedule.expectedVisitDate, schedule.serviceScheduleId
+            """)
+    List<ServiceSchedule> findAllByAssignedTechnicianIdWithDetails(Long technicianId);
+
     @Query(value = """
             select schedule from ServiceSchedule schedule
             join fetch schedule.agreement
