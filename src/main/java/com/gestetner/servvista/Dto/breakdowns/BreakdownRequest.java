@@ -26,6 +26,8 @@ public record BreakdownRequest(
         @Positive Long cancelledBy,
         @Size(max = 255) String cancelReason,
         LocalDateTime expectedCompletionAt,
-        @NotBlank @Email @Size(max = 150) String contactEmail
+        @Email @Size(max = 150) String contactEmail,
+        @NotBlank @Size(max = 150) String contactPersonName,
+        @NotBlank @Size(max = 30) String contactMobileNumber
 ) {
 }

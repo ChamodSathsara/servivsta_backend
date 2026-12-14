@@ -87,8 +87,14 @@ public class Breakdown {
     @Column(name = "expected_completion_at")
     private LocalDateTime expectedCompletionAt;
 
-    @Column(name = "contact_email", nullable = false)
+    @Column(name = "contact_email")
     private String contactEmail;
+
+    @Column(name = "contact_person_name", length = 150)
+    private String contactPersonName;
+
+    @Column(name = "contact_mobile_number", length = 30)
+    private String contactMobileNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "machine_id", insertable = false, updatable = false)
@@ -307,6 +313,22 @@ public class Breakdown {
 
     public void setContactEmail(String contactEmail) {
         this.contactEmail = contactEmail;
+    }
+
+    public String getContactPersonName() {
+        return contactPersonName;
+    }
+
+    public void setContactPersonName(String contactPersonName) {
+        this.contactPersonName = contactPersonName;
+    }
+
+    public String getContactMobileNumber() {
+        return contactMobileNumber;
+    }
+
+    public void setContactMobileNumber(String contactMobileNumber) {
+        this.contactMobileNumber = contactMobileNumber;
     }
 
     public Machine getMachine() {

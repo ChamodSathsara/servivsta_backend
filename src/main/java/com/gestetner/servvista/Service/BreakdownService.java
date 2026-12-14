@@ -1,6 +1,7 @@
 package com.gestetner.servvista.Service;
 
 import com.gestetner.servvista.Dto.breakdowns.*;
+import com.gestetner.servvista.Events.BreakdownCreatedEvent;
 import com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownAssignmentStatus;
 import com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownReportedByType;
 import com.gestetner.servvista.Models.Enums.Breakdowns.BreakdownStatus;
@@ -26,6 +27,7 @@ import com.gestetner.servvista.Repositories.services.SolutionTypeRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -49,6 +51,7 @@ public class BreakdownService {
     private final MeterCounterTypeRepository meterCounterTypeRepository;
     private final MeterReadingRepository meterReadingRepository;
     private final JobPartyDetailsService partyDetailsService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public BreakdownService(
             BreakdownRepository breakdownRepository,
@@ -63,7 +66,8 @@ public class BreakdownService {
             SolutionTypeRepository solutionTypeRepository,
             MeterCounterTypeRepository meterCounterTypeRepository,
             MeterReadingRepository meterReadingRepository,
-            JobPartyDetailsService partyDetailsService) {
+            JobPartyDetailsService partyDetailsService,
+            ApplicationEventPublisher eventPublisher) {
         this.breakdownRepository = breakdownRepository;
         this.assignmentRepository = assignmentRepository;
         this.recallRepository = recallRepository;
@@ -77,6 +81,7 @@ public class BreakdownService {
         this.meterCounterTypeRepository = meterCounterTypeRepository;
         this.meterReadingRepository = meterReadingRepository;
         this.partyDetailsService = partyDetailsService;
+        this.eventPublisher = eventPublisher;
     }
 
     public BreakdownCreateResponse create(BreakdownCreateRequest request) {
@@ -94,7 +99,18 @@ public class BreakdownService {
         BreakdownAssignmentResponse assignment = createAssignment(
                 breakdown.getBreakdownId(), assignmentRequest);
         Breakdown savedBreakdown = findBreakdown(breakdown.getBreakdownId());
-        return new BreakdownCreateResponse(response(savedBreakdown), assignment);
+        BreakdownResponse breakdownResponse = response(savedBreakdown);
+        String technicianName = technicianRepository.findById(assignmentRequest.technicianId())
+                .map(technician -> technician.getTechnicianName())
+                .orElse("Assigned technician");
+        eventPublisher.publishEvent(new BreakdownCreatedEvent(
+                breakdownResponse.breakdownNumber(),
+                breakdownResponse.machineReferenceNumber(),
+                technicianName,
+                breakdownResponse.expectedCompletionAt(),
+                breakdownResponse.contactPersonName(),
+                breakdownResponse.contactMobileNumber()));
+        return new BreakdownCreateResponse(breakdownResponse, assignment);
     }
 
     @Transactional(readOnly = true)
@@ -403,7 +419,10 @@ public class BreakdownService {
         breakdown.setCancelledBy(request.cancelledBy());
         breakdown.setCancelReason(optional(request.cancelReason()));
         breakdown.setExpectedCompletionAt(request.expectedCompletionAt());
-        breakdown.setContactEmail(request.contactEmail().trim().toLowerCase(Locale.ROOT));
+        breakdown.setContactEmail(request.contactEmail() == null || request.contactEmail().isBlank()
+                ? null : request.contactEmail().trim().toLowerCase(Locale.ROOT));
+        breakdown.setContactPersonName(request.contactPersonName().trim());
+        breakdown.setContactMobileNumber(request.contactMobileNumber().trim());
         LocalDateTime now = LocalDateTime.now();
         if (status == BreakdownStatus.STARTED && breakdown.getStartedAt() == null) breakdown.setStartedAt(now);
         if (status == BreakdownStatus.COMPLETED && breakdown.getCompletedAt() == null) breakdown.setCompletedAt(now);
@@ -472,6 +491,7 @@ public class BreakdownService {
                 b.getStartNote(), b.getStartedAt(), b.getActualSolutionTypeId(), b.getSolutionNote(),
                 b.getCompletedAt(), b.getCancelledBy(), b.getCancelledAt(), b.getCancelReason(),
                 b.getCreatedAt(), b.getExpectedCompletionAt(), b.getContactEmail(),
+                b.getContactPersonName(), b.getContactMobileNumber(),
                 partyDetailsService.forSite(b.getCustomerSiteId()));
     }
 

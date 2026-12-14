@@ -38,3 +38,11 @@ security:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+  sms:
+    enabled: ${DIALOG_SMS_ENABLED:true}
+    api-url: ${DIALOG_SMS_API_URL:https://richcommunication.dialog.lk/api/sms/send}
+    user: ${DIALOG_SMS_USER:fintek_user}
+    password: ${DIALOG_SMS_PASSWORD:lh^^44TM}
+    mask: ${DIALOG_SMS_MASK:94768738843}
+    client-ref: ${DIALOG_SMS_CLIENT_REF:7945695}
+    campaign-name: ${DIALOG_SMS_CAMPAIGN_NAME:ServVista}

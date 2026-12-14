@@ -36,6 +36,8 @@ public record BreakdownResponse(
         LocalDateTime createdAt,
         LocalDateTime expectedCompletionAt,
         String contactEmail,
+        String contactPersonName,
+        String contactMobileNumber,
         JobPartyDetailsResponse partyDetails
 ) {
 }
