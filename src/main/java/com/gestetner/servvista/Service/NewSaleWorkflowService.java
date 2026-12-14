@@ -34,14 +34,16 @@ public class NewSaleWorkflowService {
     private final InstallationService installationService;
     private final NewSaleService newSaleService;
     private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
 
     public NewSaleWorkflowService(NewSaleWorkflowRepository repository,
             TechnicianRepository technicianRepository, MachineRepository machineRepository,
             InstallationService installationService, NewSaleService newSaleService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper, NotificationService notificationService) {
         this.repository=repository; this.technicianRepository=technicianRepository;
         this.machineRepository=machineRepository; this.installationService=installationService;
         this.newSaleService=newSaleService; this.objectMapper=objectMapper;
+        this.notificationService=notificationService;
     }
 
     public WorkflowResponse createFinance(FinanceStageRequest request) {
@@ -77,7 +79,10 @@ public class NewSaleWorkflowService {
             throw new IllegalStateException("Machine reference already exists: "+reference);
         w.setMachineReferenceNumber(reference); w.setDespatchedFromStores(true);
         w.setStatus(NewSaleWorkflowStatus.AWAITING_COORDINATOR); touch(w,request.performedBy());
-        return response(repository.saveAndFlush(w));
+        NewSaleWorkflow saved=repository.saveAndFlush(w); FinanceStageRequest finance=finance(saved);
+        notificationService.notifyStoresDispatch(saved.getNewSaleWorkflowId(),reference,
+                finance.serialNumber(),finance.company(),finance.division());
+        return response(saved);
     }
 
     public WorkflowResponse coordinate(Long id, CoordinatorStageRequest request) {
