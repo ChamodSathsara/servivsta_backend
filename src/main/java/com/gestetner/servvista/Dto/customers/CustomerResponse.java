@@ -18,6 +18,7 @@ public record CustomerResponse(
         String headOfficeTelNumber,
         String headOfficeEmail,
         Boolean isActive,
+        Boolean isDealer,
         CustomerGrade customerGrade,
         CustomerType customerType,
         CustomerSegment customerSegment,

@@ -25,6 +25,7 @@ public class CustomerMapper {
         customer.setHeadOfficeTelNumber(normalizeOptional(request.headOfficeTelNumber()));
         customer.setHeadOfficeEmail(normalizeEmail(request.headOfficeEmail()));
         customer.setIsActive(request.isActive() == null || request.isActive());
+        customer.setIsDealer(Boolean.TRUE.equals(request.isDealer()));
         customer.setCustomerGrade(request.customerGrade());
         customer.setCustomerType(request.customerType());
         customer.setCustomerSegment(request.customerSegment());
@@ -42,6 +43,7 @@ public class CustomerMapper {
         customer.setHeadOfficeTelNumber(normalizeOptional(request.headOfficeTelNumber()));
         customer.setHeadOfficeEmail(normalizeEmail(request.headOfficeEmail()));
         customer.setIsActive(request.isActive());
+        customer.setIsDealer(request.isDealer());
         customer.setCustomerGrade(request.customerGrade());
         customer.setCustomerType(request.customerType());
         customer.setCustomerSegment(request.customerSegment());
@@ -67,6 +69,7 @@ public class CustomerMapper {
                 customer.getHeadOfficeTelNumber(),
                 customer.getHeadOfficeEmail(),
                 customer.getIsActive(),
+                customer.getIsDealer(),
                 customer.getCustomerGrade(),
                 customer.getCustomerType(),
                 customer.getCustomerSegment(),

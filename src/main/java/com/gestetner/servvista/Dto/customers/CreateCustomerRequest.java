@@ -20,6 +20,7 @@ public record CreateCustomerRequest(
         @Size(max = 30) String headOfficeTelNumber,
         @Email @Size(max = 150) String headOfficeEmail,
         Boolean isActive,
+        Boolean isDealer,
         @NotNull CustomerGrade customerGrade,
         @NotNull CustomerType customerType,
         @NotNull CustomerSegment customerSegment,

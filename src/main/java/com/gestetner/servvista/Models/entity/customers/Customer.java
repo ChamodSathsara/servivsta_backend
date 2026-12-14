@@ -38,6 +38,9 @@ public class Customer {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;
 
+    @Column(name = "is_dealer", nullable = false)
+    private Boolean isDealer = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "customer_grade", nullable = false, length = 20)
     private CustomerGrade customerGrade;

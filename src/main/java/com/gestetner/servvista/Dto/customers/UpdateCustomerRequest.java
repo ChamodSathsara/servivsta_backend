@@ -18,6 +18,7 @@ public record UpdateCustomerRequest(
         @Size(max = 30) String headOfficeTelNumber,
         @Email @Size(max = 150) String headOfficeEmail,
         @NotNull Boolean isActive,
+        @NotNull Boolean isDealer,
         @NotNull CustomerGrade customerGrade,
         @NotNull CustomerType customerType,
         @NotNull CustomerSegment customerSegment,

@@ -1,0 +1,2 @@
+ALTER TABLE customer
+    ADD COLUMN is_dealer BOOLEAN NOT NULL DEFAULT FALSE AFTER is_active;
