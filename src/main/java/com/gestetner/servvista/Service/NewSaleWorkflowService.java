@@ -47,12 +47,36 @@ public class NewSaleWorkflowService {
     }
 
     public WorkflowResponse createFinance(FinanceStageRequest request) {
-        if (request.warrantyEnd().isBefore(request.warrantyStart()))
-            throw new IllegalArgumentException("Warranty end date cannot be before start date");
+        validateFinance(request);
         NewSaleWorkflow workflow=new NewSaleWorkflow();
         workflow.setStatus(NewSaleWorkflowStatus.AWAITING_STORES);
         workflow.setFinancePayload(write(request)); workflow.setDespatchedFromStores(false);
         workflow.setCreatedBy(request.performedBy()); workflow.setCreatedAt(LocalDateTime.now());
+        return response(repository.saveAndFlush(workflow));
+    }
+
+    public WorkflowResponse createDirect(DirectCoordinatorRequest request) {
+        FinanceStageRequest finance = request.finance();
+        StoresStageRequest stores = request.stores();
+        CoordinatorStageRequest coordinator = request.coordinator();
+        validateFinance(finance);
+        validateCoordinator(coordinator);
+        String reference = stores.machineReferenceNumber().trim().toUpperCase();
+        if (machineRepository.existsByMachineReferenceNumberIgnoreCase(reference))
+            throw new IllegalStateException("Machine reference already exists: " + reference);
+
+        NewSaleWorkflow workflow = new NewSaleWorkflow();
+        workflow.setFinancePayload(write(finance));
+        workflow.setMachineReferenceNumber(reference);
+        workflow.setDespatchedFromStores(true);
+        workflow.setCoordinatorPayload(write(coordinator));
+        workflow.setCreatedBy(coordinator.performedBy());
+        workflow.setCreatedAt(LocalDateTime.now());
+
+        InstallationJobResponse job = createInstallationJob(finance, coordinator,
+                "Created from coordinator direct new-sale entry");
+        workflow.setInstallationJobId(job.installationJobId());
+        workflow.setStatus(NewSaleWorkflowStatus.AWAITING_INSTALLATION);
         return response(repository.saveAndFlush(workflow));
     }
 
@@ -87,17 +111,34 @@ public class NewSaleWorkflowService {
 
     public WorkflowResponse coordinate(Long id, CoordinatorStageRequest request) {
         NewSaleWorkflow w=require(id, NewSaleWorkflowStatus.AWAITING_COORDINATOR);
-        if (!technicianRepository.existsById(request.mainTechnicianId()) ||
-                !technicianRepository.existsById(request.serviceTechnicianId()))
-            throw new EntityNotFoundException("Selected technician was not found");
+        validateCoordinator(request);
         FinanceStageRequest f=finance(w);
-        InstallationJobResponse job=installationService.createJob(new InstallationJobRequest(
-                f.company(),f.division(),f.customerId(),null,f.machineInvoiceId(),f.dealerId(),f.repId(),
-                request.mainTechnicianId(),request.expectedInstallDate(),InstallationJobStatus.ASSIGNED,
-                request.performedBy(),"Created from new-sale coordinator handoff"));
+        InstallationJobResponse job=createInstallationJob(f, request, "Created from new-sale coordinator handoff");
         w.setCoordinatorPayload(write(request)); w.setInstallationJobId(job.installationJobId());
         w.setStatus(NewSaleWorkflowStatus.AWAITING_INSTALLATION); touch(w,request.performedBy());
         return response(repository.saveAndFlush(w));
+    }
+
+    private InstallationJobResponse createInstallationJob(FinanceStageRequest finance,
+            CoordinatorStageRequest coordinator, String note) {
+        return installationService.createJob(new InstallationJobRequest(
+                finance.company(), finance.division(), finance.customerId(), null,
+                finance.machineInvoiceId(), finance.dealerId(), finance.repId(),
+                coordinator.mainTechnicianId(), coordinator.expectedInstallDate(),
+                InstallationJobStatus.ASSIGNED, coordinator.performedBy(), note));
+    }
+
+    private void validateFinance(FinanceStageRequest request) {
+        if (request.warrantyEnd().isBefore(request.warrantyStart()))
+            throw new IllegalArgumentException("Warranty end date cannot be before start date");
+    }
+
+    private void validateCoordinator(CoordinatorStageRequest request) {
+        if (!technicianRepository.existsById(request.mainTechnicianId()) ||
+                !technicianRepository.existsById(request.serviceTechnicianId()))
+            throw new EntityNotFoundException("Selected technician was not found");
+        if (request.agreementEnd().isBefore(request.agreementStart()))
+            throw new IllegalArgumentException("Agreement end date cannot be before start date");
     }
 
     public NewSaleResponse completeInstallation(Long id, TechnicianStageRequest request) {

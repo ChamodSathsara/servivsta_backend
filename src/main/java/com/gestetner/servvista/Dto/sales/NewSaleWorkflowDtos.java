@@ -55,6 +55,11 @@ public final class NewSaleWorkflowDtos {
             String agreementNote,
             @NotNull @Positive Long performedBy) {}
 
+    public record DirectCoordinatorRequest(
+            @NotNull @Valid FinanceStageRequest finance,
+            @NotNull @Valid StoresStageRequest stores,
+            @NotNull @Valid CoordinatorStageRequest coordinator) {}
+
     public record TechnicianStageRequest(
             @NotNull @Valid CustomerSiteData customerSite,
             @NotNull @Valid SiteContactData siteContact,

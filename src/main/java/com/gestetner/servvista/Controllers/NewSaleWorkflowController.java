@@ -53,32 +53,38 @@ public class NewSaleWorkflowController {
     @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
     public ResponseEntity<WorkflowResponse> finance(@Valid @RequestBody FinanceStageRequest request){return ResponseEntity.status(HttpStatus.CREATED).body(service.createFinance(request));}
 
+    @PostMapping("/direct")
+    @PreAuthorize("hasAnyRole('ADMIN','COORDINATOR')")
+    public ResponseEntity<WorkflowResponse> direct(@Valid @RequestBody DirectCoordinatorRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createDirect(request));
+    }
+
     @PostMapping("/options/models")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasAnyRole('ADMIN','FINANCE','COORDINATOR')")
     public ResponseEntity<MachineModelResponse> createModel(@Valid @RequestBody MachineModelRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(machineModelService.create(request));
     }
 
     @PostMapping("/options/invoices")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasAnyRole('ADMIN','FINANCE','COORDINATOR')")
     public ResponseEntity<com.gestetner.servvista.Dto.machines.MachineInvoiceResponse> createInvoice(@Valid @RequestBody MachineInvoiceRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(machineInvoiceService.create(request));
     }
 
     @PostMapping("/options/dealers")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasAnyRole('ADMIN','FINANCE','COORDINATOR')")
     public ResponseEntity<DealerResponse> createDealer(@Valid @RequestBody DealerRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(dealerService.create(request));
     }
 
     @PostMapping("/options/representatives")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasAnyRole('ADMIN','FINANCE','COORDINATOR')")
     public ResponseEntity<RepResponse> createRepresentative(@Valid @RequestBody RepRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(repService.create(request));
     }
 
     @PostMapping("/options/customers")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasAnyRole('ADMIN','FINANCE','COORDINATOR')")
     public ResponseEntity<CustomerResponse> createCustomer(@Valid @RequestBody CreateCustomerRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(customerService.create(request));
     }
