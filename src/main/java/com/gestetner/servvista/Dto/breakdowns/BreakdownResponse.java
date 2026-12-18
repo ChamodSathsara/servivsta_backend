@@ -38,6 +38,7 @@ public record BreakdownResponse(
         String contactEmail,
         String contactPersonName,
         String contactMobileNumber,
-        JobPartyDetailsResponse partyDetails
+        JobPartyDetailsResponse partyDetails,
+        BreakdownMeterReadingResponse meterReading
 ) {
 }

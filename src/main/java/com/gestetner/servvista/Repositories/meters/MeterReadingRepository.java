@@ -20,4 +20,20 @@ public interface MeterReadingRepository extends JpaRepository<MeterReading, Long
             order by reading.readingDatetime desc, reading.meterReadingId desc
             """)
     List<MeterReading> findAllByMachineIdWithCounterTypeOrderByReadingDatetimeDesc(Long machineId);
+
+    @Query("""
+            select reading from MeterReading reading
+            join fetch reading.meterCounterType
+            where reading.breakdownId = :breakdownId
+            order by reading.readingDatetime desc, reading.meterReadingId desc
+            """)
+    List<MeterReading> findAllByBreakdownIdWithCounterType(Long breakdownId);
+
+    @Query("""
+            select reading from MeterReading reading
+            join fetch reading.meterCounterType
+            where reading.serviceScheduleId = :serviceScheduleId
+            order by reading.readingDatetime desc, reading.meterReadingId desc
+            """)
+    List<MeterReading> findAllByServiceScheduleIdWithCounterType(Long serviceScheduleId);
 }

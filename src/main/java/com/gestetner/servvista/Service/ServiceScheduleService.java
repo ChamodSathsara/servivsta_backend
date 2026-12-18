@@ -189,12 +189,12 @@ public class ServiceScheduleService {
 
     public List<ServiceScheduleResponse> getAll() {
         markDueVisits();
-        return scheduleRepository.findAllWithDetails().stream().map(this::response).toList();
+        return scheduleRepository.findAllWithDetails().stream().map(this::summaryResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ServiceScheduleResponse> getAllWithoutStatusRefresh() {
-        return scheduleRepository.findAllWithDetails().stream().map(this::response).toList();
+        return scheduleRepository.findAllWithDetails().stream().map(this::summaryResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -213,7 +213,7 @@ public class ServiceScheduleService {
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
         return scheduleRepository.findPageWithDetails(
                         normalizedSearch, status, company, division, agreementStatus, pageable)
-                .map(this::response);
+                .map(this::summaryResponse);
     }
 
     public ServiceScheduleResponse getById(Long scheduleId) {
@@ -323,6 +323,14 @@ public class ServiceScheduleService {
     }
 
     private ServiceScheduleResponse response(ServiceSchedule schedule) {
+        return response(schedule, true);
+    }
+
+    private ServiceScheduleResponse summaryResponse(ServiceSchedule schedule) {
+        return response(schedule, false);
+    }
+
+    private ServiceScheduleResponse response(ServiceSchedule schedule, boolean includeDetails) {
         MachineAgreement agreement = schedule.getAgreement() != null
                 ? schedule.getAgreement()
                 : agreementRepository.findById(schedule.getAgreementId())
@@ -367,6 +375,9 @@ public class ServiceScheduleService {
                 schedule.getAssignedTechnicianId(), technicianName,
                 schedule.getStartNote(), schedule.getStartedAt(), schedule.getCompletedAt(),
                 schedule.getSolutionTypeId(), schedule.getSolutionNote(), schedule.getCreatedAt(),
-                partyDetailsService.forSite(machine.getCurrentCustomerSiteId()));
+                includeDetails ? partyDetailsService.forSite(machine.getCurrentCustomerSiteId()) : null,
+                includeDetails ? meterReadingRepository
+                        .findAllByServiceScheduleIdWithCounterType(schedule.getServiceScheduleId())
+                        .stream().findFirst().map(this::meterReadingResponse).orElse(null) : null);
     }
 }

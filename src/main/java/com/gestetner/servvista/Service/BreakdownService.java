@@ -115,7 +115,7 @@ public class BreakdownService {
 
     @Transactional(readOnly = true)
     public List<BreakdownResponse> getAll() {
-        return breakdownRepository.findAllWithDetails().stream().map(this::response).toList();
+        return breakdownRepository.findAllWithDetails().stream().map(this::summaryResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -468,6 +468,14 @@ public class BreakdownService {
     }
 
     private BreakdownResponse response(Breakdown b) {
+        return response(b, true);
+    }
+
+    private BreakdownResponse summaryResponse(Breakdown b) {
+        return response(b, false);
+    }
+
+    private BreakdownResponse response(Breakdown b, boolean includeDetails) {
         String machineReferenceNumber = b.getMachine() != null
                 ? b.getMachine().getMachineReferenceNumber()
                 : machineRepository.findById(b.getMachineId())
@@ -492,7 +500,9 @@ public class BreakdownService {
                 b.getCompletedAt(), b.getCancelledBy(), b.getCancelledAt(), b.getCancelReason(),
                 b.getCreatedAt(), b.getExpectedCompletionAt(), b.getContactEmail(),
                 b.getContactPersonName(), b.getContactMobileNumber(),
-                partyDetailsService.forSite(b.getCustomerSiteId()));
+                includeDetails ? partyDetailsService.forSite(b.getCustomerSiteId()) : null,
+                includeDetails ? meterReadingRepository.findAllByBreakdownIdWithCounterType(b.getBreakdownId())
+                        .stream().findFirst().map(this::meterReadingResponse).orElse(null) : null);
     }
 
     private BreakdownAssignmentResponse assignmentResponse(BreakdownTechnicianAssignment a) {

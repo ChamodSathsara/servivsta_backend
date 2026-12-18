@@ -31,6 +31,7 @@ public record ServiceScheduleResponse(
         Long solutionTypeId,
         String solutionNote,
         LocalDateTime createdAt,
-        JobPartyDetailsResponse partyDetails
+        JobPartyDetailsResponse partyDetails,
+        ServiceVisitMeterReadingResponse meterReading
 ) {
 }
