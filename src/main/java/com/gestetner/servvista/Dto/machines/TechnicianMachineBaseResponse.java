@@ -14,5 +14,6 @@ public record TechnicianMachineBaseResponse(
         Company company,
         Division division,
         Long mainTechnicianId,
+        String mainTechnicianCode,
         Long serviceTechnicianId
 ) {}

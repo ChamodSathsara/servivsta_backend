@@ -92,11 +92,13 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
                 machine.machineId, machine.machineReferenceNumber, machine.serialNumber,
                 model.modelNumber, customer.customerId, customer.customerName, site.siteName,
                 machine.company, machine.division,
-                machine.currentMainTechnicianId, machine.currentServiceTechnicianId)
+                machine.currentMainTechnicianId, mainTechnician.techCode,
+                machine.currentServiceTechnicianId)
             from Machine machine
             left join machine.model model
             left join machine.currentCustomerSite site
             left join site.customer customer
+            left join machine.currentMainTechnician mainTechnician
             where machine.currentMainTechnicianId = :technicianId
             order by machine.machineReferenceNumber
             """)
@@ -108,11 +110,13 @@ public interface MachineRepository extends JpaRepository<Machine, Long> {
                 machine.machineId, machine.machineReferenceNumber, machine.serialNumber,
                 model.modelNumber, customer.customerId, customer.customerName, site.siteName,
                 machine.company, machine.division,
-                machine.currentMainTechnicianId, machine.currentServiceTechnicianId)
+                machine.currentMainTechnicianId, mainTechnician.techCode,
+                machine.currentServiceTechnicianId)
             from Machine machine
             left join machine.model model
             left join machine.currentCustomerSite site
             left join site.customer customer
+            left join machine.currentMainTechnician mainTechnician
             where machine.currentServiceTechnicianId = :technicianId
             order by machine.machineReferenceNumber
             """)
