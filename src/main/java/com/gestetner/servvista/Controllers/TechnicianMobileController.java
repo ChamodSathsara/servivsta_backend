@@ -19,6 +19,9 @@ import com.gestetner.servvista.Dto.technician.TechnicianEstimateOptionsResponse;
 import com.gestetner.servvista.Dto.technician.TechnicianEstimateRequest;
 import com.gestetner.servvista.Dto.reference.MeterCounterTypeResponse;
 import com.gestetner.servvista.Dto.reference.SolutionTypeResponse;
+import com.gestetner.servvista.Dto.reports.ServiceScheduleReportOptions;
+import com.gestetner.servvista.Dto.reports.ServiceScheduleReportResponse;
+import com.gestetner.servvista.Models.Enums.Organization.Company;
 import com.gestetner.servvista.Dto.meters.MeterReadingResponse;
 import com.gestetner.servvista.Dto.organization.CityResponse;
 import com.gestetner.servvista.Dto.sales.NewSaleWorkflowDtos.WorkflowResponse;
@@ -27,11 +30,15 @@ import com.gestetner.servvista.Service.NewSaleWorkflowService;
 import com.gestetner.servvista.Service.MeterCounterTypeService;
 import com.gestetner.servvista.Service.SolutionTypeService;
 import com.gestetner.servvista.Service.TechnicianMobileService;
+import com.gestetner.servvista.Service.ServiceScheduleReportService;
 import com.gestetner.servvista.Service.MachineModelService;
 import com.gestetner.servvista.Service.PartCategoryService;
 import com.gestetner.servvista.Service.PartService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -45,6 +52,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.time.YearMonth;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/technician/me")
@@ -58,6 +67,7 @@ public class TechnicianMobileController {
     private final MachineModelService machineModelService;
     private final PartCategoryService partCategoryService;
     private final PartService partService;
+    private final ServiceScheduleReportService serviceScheduleReportService;
 
     public TechnicianMobileController(
             TechnicianMobileService service,
@@ -67,7 +77,8 @@ public class TechnicianMobileController {
             NewSaleWorkflowService newSaleWorkflowService,
             MachineModelService machineModelService,
             PartCategoryService partCategoryService,
-            PartService partService) {
+            PartService partService,
+            ServiceScheduleReportService serviceScheduleReportService) {
         this.service = service;
         this.meterCounterTypeService = meterCounterTypeService;
         this.solutionTypeService = solutionTypeService;
@@ -76,6 +87,7 @@ public class TechnicianMobileController {
         this.machineModelService = machineModelService;
         this.partCategoryService = partCategoryService;
         this.partService = partService;
+        this.serviceScheduleReportService = serviceScheduleReportService;
     }
 
     @GetMapping("/cities")
@@ -214,6 +226,32 @@ public class TechnicianMobileController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "30") int days) {
         return service.recentSchedules(userId(jwt), days);
+    }
+
+    @GetMapping("/service-schedule-report/options")
+    public ServiceScheduleReportOptions serviceScheduleReportOptions(@AuthenticationPrincipal Jwt jwt) {
+        return serviceScheduleReportService.optionsForUser(userId(jwt));
+    }
+
+    @GetMapping("/service-schedule-report")
+    public ServiceScheduleReportResponse serviceScheduleReport(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam Company company,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        return serviceScheduleReportService.reportForUser(userId(jwt), company, month);
+    }
+
+    @GetMapping(value = "/service-schedule-report/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> serviceScheduleReportPdf(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam Company company,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        ServiceScheduleReportResponse report = serviceScheduleReportService.reportForUser(userId(jwt), company, month);
+        byte[] data = serviceScheduleReportService.pdf(report);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).contentLength(data.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("service-schedule-" + report.technicianCode() + "-" + month + ".pdf").build().toString())
+                .body(data);
     }
 
     @PatchMapping("/password")

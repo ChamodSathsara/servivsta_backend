@@ -1,6 +1,7 @@
 package com.gestetner.servvista.Repositories.services;
 
 import com.gestetner.servvista.Dto.reports.ServiceVisitReportRow;
+import com.gestetner.servvista.Dto.reports.ServiceScheduleReportRow;
 import com.gestetner.servvista.Models.Enums.Agreements.AgreementType;
 import com.gestetner.servvista.Models.Enums.Agreements.AgreementStatus;
 import com.gestetner.servvista.Models.Enums.Organization.Area;
@@ -159,4 +160,36 @@ public interface ServiceScheduleRepository extends JpaRepository<ServiceSchedule
             ServiceScheduleStatus visitStatus,
             String search,
             Pageable pageable);
+
+    @Query("""
+            select new com.gestetner.servvista.Dto.reports.ServiceScheduleReportRow(
+                schedule.serviceScheduleId, agreement.agreementType, machine.company,
+                customer.sageCode, customer.customerName,
+                site.addressLine1, site.addressLine2, site.addressLine3,
+                customer.headOfficeTelNumber, model.modelNumber, machine.serialNumber,
+                machine.machineReferenceNumber, machine.originalInstallDate,
+                agreement.agreementStartDate, schedule.expectedVisitDate, schedule.visitNumber)
+            from ServiceSchedule schedule
+            join schedule.agreement agreement
+            join schedule.machine machine
+            join machine.model model
+            left join machine.currentCustomerSite site
+            left join site.customer customer
+            where schedule.assignedTechnicianId = :technicianId
+              and machine.company = :company
+              and schedule.expectedVisitDate between :startDate and :endDate
+            order by agreement.agreementType, customer.customerName,
+                     machine.machineReferenceNumber, schedule.expectedVisitDate
+            """)
+    List<ServiceScheduleReportRow> findMonthlyScheduleReport(
+            Long technicianId, Company company, LocalDate startDate, LocalDate endDate);
+
+    @Query("""
+            select distinct machine.company
+            from ServiceSchedule schedule
+            join schedule.machine machine
+            where schedule.assignedTechnicianId = :technicianId
+            order by machine.company
+            """)
+    List<Company> findAssignedCompanies(Long technicianId);
 }
